@@ -1,0 +1,6 @@
+{
+  "watch": ["src"],
+  "ext": "ts,js,json",
+  "ignore": ["src/**/*.spec.ts", "dist"],
+  "exec": "node --import ts-node/register ./src/server.ts"
+}

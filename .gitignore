@@ -1,0 +1,49 @@
+# Dependency directories
+node_modules/
+jspm_packages/
+
+# Log files
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.log
+
+# Build artifacts
+dist/
+build/
+.next/ # For Next.js projects
+out/ # For static site generators or other build outputs
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Editor and OS generated files
+.DS_Store
+Thumbs.db
+.vscode/
+*.sublime-project
+*.sublime-workspace
+
+# Test and coverage reports
+coverage/
+.nyc_output/
+
+# IDE specific files
+.idea/ # IntelliJ IDEA
+*.iml # IntelliJ IDEA
+
+# npm package lock files (if you are only using yarn or pnpm)
+package-lock.json
+
+# yarn files (if you are only using npm or pnpm)
+yarn.lock
+
+# pnpm files (if you are only using npm or yarn)
+pnpm-lock.yaml
+
+# Temporary files
+tmp/
