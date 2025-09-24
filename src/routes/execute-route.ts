@@ -3,6 +3,6 @@ import { executeRPA } from "../controllers/execute-controller.js";
 
 const executeRoute: Router = Router();
 
-executeRoute.post("/:rpa_id", executeRPA);
+executeRoute.post("/execute", executeRPA);
 
 export default executeRoute;
