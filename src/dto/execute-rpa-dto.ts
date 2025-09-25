@@ -59,6 +59,7 @@ const executeRpaSchema = z.object({
 // Type exports using z.infer
 export type ExecuteRpaDto = z.infer<typeof executeRpaSchema>;
 
+export type rpa = z.infer<typeof rpaSchema>;
 
 export {
   executeRpaSchema,
