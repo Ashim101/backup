@@ -1,8 +1,8 @@
 // src/middleware/validate.ts
 import { Request, Response, NextFunction } from "express";
-import { ZodAny } from "zod";
+import { ZodSchema } from "zod";
 
-export const validate = (schema: ZodAny) => {
+export const validate = (schema: ZodSchema) => {
     return (req: Request, res: Response, next: NextFunction) => {
         try {
             const data = schema.parse(req.body); // validate req.body

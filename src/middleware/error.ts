@@ -1,9 +1,11 @@
 import type { NextFunction, Request, Response } from "express";
 import ErrorHandler from "../utils/ErrorHandler.js";
+import { success, ZodError } from "zod";
+import { stat } from "fs";
 
 const Error = (err: any, req: Request, res: Response, next: NextFunction) => {
-  err.statusCode = err.statusCode || 500;
-  err.message = err.message || "Internal server error";
+  let statusCode = err.statusCode || 500;
+  let message = err.message || "Internal server error";
 
   //wrong mongodb id
   // if (err.name === "CastError") {
@@ -31,14 +33,19 @@ const Error = (err: any, req: Request, res: Response, next: NextFunction) => {
   //   const message = "Json web token is expired. Try again";
   //   err = new ErrorHandler(400, message);
   // }
-  if (err.name === "ZodError") {
-    // Zod validation error
-    return res.status(400).json({ error: err.errors });
+  // Handle Zod validation errors
+  if (err instanceof ZodError) {
+    statusCode = 400;
+    message = "Validation error: " + err.issues.map(issue => issue.message).join(", ");
+
+
+
   }
 
-  res.status(err.statusCode).json({
+  res.status(statusCode).json({
     success: false,
-    message: err.message,
+    message: message,
+
   });
 };
 export default Error;

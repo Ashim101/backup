@@ -1,0 +1,132 @@
+{
+  "rpa": {
+    "ID": "ce65c537-3015-4094-8684-bf75bf035663",
+    "CreatedAt": "2025-09-16T13:39:39.398569+05:45",
+    "UpdatedAt": "2025-09-16T13:39:39.398569+05:45",
+    "DeletedAt": null,
+    "Name": "string",
+    "Description": "string",
+    "Slug": "string",
+    "output_config": {
+      "ID": "96dcefda-b172-4027-9009-b8c6596fc825",
+      "CreatedAt": "2025-09-16T13:40:47.962236+05:45",
+      "UpdatedAt": "2025-09-16T13:40:47.962236+05:45",
+      "DeletedAt": null,
+      "rpa_id": "ce65c537-3015-4094-8684-bf75bf035663",
+      "Rpa": null,
+      "directory": "string",
+      "file_prefix": "string",
+      "include_time": true,
+      "extension": "string"
+    },
+    "navigation": [
+      {
+        "ID": "259cd362-f91e-4b99-881b-30c9c678397d",
+        "CreatedAt": "2025-09-16T13:53:09.630746+05:45",
+        "UpdatedAt": "2025-09-16T13:53:09.630746+05:45",
+        "DeletedAt": null,
+        "Name": "string",
+        "Description": "string",
+        "slug": "strpping",
+        "rpa_id": "ce65c537-3015-4094-8684-bf75bf035663",
+        "Rpa": null,
+        "step_order": 0,
+        "selector": "",
+        "action": "Click",
+        "value": "",
+        "XPosition": 0,
+        "YPosition": 0,
+        "IsInitial": false,
+        "IsFinal": false
+      },
+      {
+        "ID": "cfdd57a1-39ec-47ab-bef1-dfaa68e89d74",
+        "CreatedAt": "2025-09-16T13:52:49.570115+05:45",
+        "UpdatedAt": "2025-09-16T13:57:36.428037+05:45",
+        "DeletedAt": null,
+        "Name": "string",
+        "Description": "string",
+        "slug": "string",
+        "rpa_id": "ce65c537-3015-4094-8684-bf75bf035663",
+        "Rpa": null,
+        "step_order": 0,
+        "params": {
+          "additionalProp1": "string",
+          "additionalProp2": "string",
+          "additionalProp3": "string"
+        },
+        "selector": "string",
+        "action": "Click",
+        "value": "string",
+        "wait_for": "string",
+        "XPosition": 0,
+        "YPosition": 0,
+        "IsInitial": false,
+        "IsFinal": false
+      }
+    ],
+    "flows": [
+      {
+        "ID": "553b86cf-6770-4628-a30c-7f5e4a349e95",
+        "CreatedAt": "2025-09-17T12:01:27.1624+05:45",
+        "UpdatedAt": "2025-09-17T12:01:27.1624+05:45",
+        "DeletedAt": null,
+        "rpa_id": "ce65c537-3015-4094-8684-bf75bf035663",
+        "Rpa": null,
+        "from_Step_id": "259cd362-f91e-4b99-881b-30c9c678397d",
+        "from_Step": {
+          "ID": "259cd362-f91e-4b99-881b-30c9c678397d",
+          "CreatedAt": "2025-09-16T13:53:09.630746+05:45",
+          "UpdatedAt": "2025-09-16T13:53:09.630746+05:45",
+          "DeletedAt": null,
+          "Name": "string",
+          "Description": "string",
+          "slug": "strpping",
+          "rpa_id": "ce65c537-3015-4094-8684-bf75bf035663",
+          "Rpa": null,
+          "step_order": 0,
+          "selector": "",
+          "action": "Click",
+          "value": "",
+          "XPosition": 0,
+          "YPosition": 0,
+          "IsInitial": false,
+          "IsFinal": false
+        },
+        "to_Step_id": "cfdd57a1-39ec-47ab-bef1-dfaa68e89d74",
+        "to_Step": {
+          "ID": "cfdd57a1-39ec-47ab-bef1-dfaa68e89d74",
+          "CreatedAt": "2025-09-16T13:52:49.570115+05:45",
+          "UpdatedAt": "2025-09-16T13:57:36.428037+05:45",
+          "DeletedAt": null,
+          "Name": "string",
+          "Description": "string",
+          "slug": "string",
+          "rpa_id": "ce65c537-3015-4094-8684-bf75bf035663",
+          "Rpa": null,
+          "step_order": 0,
+          "params": {
+            "additionalProp1": "string",
+            "additionalProp2": "string",
+            "additionalProp3": "string"
+          },
+          "selector": "string",
+          "action": "Click",
+          "value": "string",
+          "wait_for": "string",
+          "XPosition": 0,
+          "YPosition": 0,
+          "IsInitial": false,
+          "IsFinal": false
+        }
+      }
+    ],
+    "start_url": "",
+    "headless": false,
+    "auth_type": "",
+    "flow_control": "",
+    "pagination": false,
+    "retrieval_type": "",
+    "cron": false
+  }
+}

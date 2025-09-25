@@ -1,0 +1,69 @@
+import z from "zod";
+
+// Navigation step schema
+const navigationStepSchema = z.object({
+  ID: z.string(),
+  Name: z.string(),
+  Description: z.string(),
+  slug: z.string(),
+  step_order: z.number(),
+  params: z.record(z.string(), z.any()).optional(),
+  selector: z.string(),
+  action: z.enum(["Click", "Type", "Navigate", "Wait", "Scroll", "Extract"]),
+  value: z.string(),
+  wait_for: z.string().optional(),
+  XPosition: z.number(),
+  YPosition: z.number(),
+  IsInitial: z.boolean(),
+  IsFinal: z.boolean(),
+});
+
+// Output configuration schema
+const outputConfigSchema = z.object({
+  ID: z.string(),
+  directory: z.string(),
+  file_prefix: z.string(),
+  include_time: z.boolean(),
+  extension: z.string(),
+});
+
+// Flow schema
+const flowSchema = z.object({
+  ID: z.string(),
+  from_Step_id: z.string().uuid(),
+  to_Step_id: z.string().uuid(),
+});
+
+// Main RPA schema
+const rpaSchema = z.object({
+  ID: z.string(),
+  Name: z.string().min(1, "RPA name cannot be empty"),
+  Description: z.string().min(1, "RPA description cannot be empty"),
+  Slug: z.string().min(1, "RPA slug cannot be empty"),
+  output_config: outputConfigSchema,
+  navigation: z.array(navigationStepSchema).min(1, "At least one navigation step is required"),
+  flows: z.array(flowSchema),
+  start_url: z.string().url("Must be a valid URL"),
+  headless: z.boolean(),
+  auth_type: z.string(),
+  flow_control: z.string(),
+  pagination: z.boolean(),
+  retrieval_type: z.string(),
+  cron: z.boolean(),
+});
+
+const executeRpaSchema = z.object({
+  rpa: rpaSchema.describe("RPA configuration object"),
+}).describe("Execute RPA request payload");
+
+// Type exports using z.infer
+export type ExecuteRpaDto = z.infer<typeof executeRpaSchema>;
+
+
+export {
+  executeRpaSchema,
+  rpaSchema,
+  navigationStepSchema,
+  outputConfigSchema,
+  flowSchema,
+};
