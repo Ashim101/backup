@@ -12,9 +12,7 @@ export const executeRPA = catchAsync(
 
     res.status(200).json({
       success: true,
-      message: rpaData.ID
-
-
+      data: rpaData.ID
     });
   }
 );

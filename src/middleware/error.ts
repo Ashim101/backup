@@ -1,8 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
-import ErrorHandler from "../utils/ErrorHandler.js";
-import { success, ZodError } from "zod";
-import { stat } from "fs";
-
+import { ZodError } from "zod";
 const Error = (err: any, req: Request, res: Response, next: NextFunction) => {
   let statusCode = err.statusCode || 500;
   let message = err.message || "Internal server error";
@@ -44,7 +41,7 @@ const Error = (err: any, req: Request, res: Response, next: NextFunction) => {
 
   res.status(statusCode).json({
     success: false,
-    message: message,
+    error: message,
 
   });
 };
