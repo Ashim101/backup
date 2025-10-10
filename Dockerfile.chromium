@@ -1,0 +1,44 @@
+FROM alpine:3.19
+
+# Install Chromium and dependencies
+RUN apk add --no-cache \
+    curl \
+    chromium \
+    nss \
+    freetype \
+    harfbuzz \
+    ca-certificates \
+    ttf-freefont \
+    font-noto-emoji
+
+# Expose remote debugging port
+EXPOSE 9222
+
+# Run Chromium in headless mode with remote debugging enabled
+# Note: Running as root is needed in containerized environment due to --no-sandbox
+CMD ["chromium-browser", \
+     "--headless", \
+     "--no-sandbox", \
+     "--disable-gpu", \
+     "--disable-dev-shm-usage", \
+     "--remote-debugging-address=0.0.0.0", \
+     "--remote-debugging-port=9222", \
+     "--disable-features=NetworkService", \
+     "--hide-scrollbars", \
+     "--disable-software-rasterizer", \
+     "--disable-background-networking", \
+     "--disable-background-timer-throttling", \
+     "--disable-breakpad", \
+     "--disable-client-side-phishing-detection", \
+     "--disable-component-update", \
+     "--disable-default-apps", \
+     "--disable-hang-monitor", \
+     "--disable-popup-blocking", \
+     "--disable-prompt-on-repost", \
+     "--remote-allow-origins=*", \
+     "--disable-sync", \
+     "--disable-translate", \
+     "--metrics-recording-only", \
+     "--no-first-run", \
+     "--safebrowsing-disable-auto-update", \
+     "--mute-audio"]

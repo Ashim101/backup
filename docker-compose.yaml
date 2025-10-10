@@ -1,0 +1,46 @@
+version: "3.9"
+
+networks:
+  rpa-net:
+    driver: bridge
+
+services:
+  chromium:
+    build:
+      context: .
+      dockerfile: Dockerfile.chromium
+    container_name: chromium
+    ports:
+      - "9222:9222"
+    networks:
+      - rpa-net
+    restart: unless-stopped
+    shm_size: "2gb" # Increase shared memory
+    environment:
+      - DISPLAY=:99
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9222/json/version"]
+      interval: 5s
+      retries: 10
+      start_period: 15s
+      timeout: 5s
+
+  node-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: node-app-app
+    environment:
+      # Browser connection URL
+      BROWSER_WS_ENDPOINT: "http://chromium:9222"
+      NODE_ENV: "production"
+      # Optional: Add logging
+      DEBUG: "puppeteer:*"
+    depends_on:
+      chromium:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    networks:
+      - rpa-net
+    restart: unless-stopped

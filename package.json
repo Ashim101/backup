@@ -15,11 +15,14 @@
   "packageManager": "pnpm@10.11.0",
   "dependencies": {
     "axios": "^1.12.2",
+    "cors": "^2.8.5",
     "express": "^5.1.0",
-    "puppeteer": "^24.22.2",
+    "puppeteer-core": "^24.23.0",
+    "winston": "^3.18.3",
     "zod": "^4.1.11"
   },
   "devDependencies": {
+    "@types/cors": "^2.8.19",
     "@types/express": "^5.0.3",
     "@types/node": "^24.5.2",
     "nodemon": "^3.1.10",
