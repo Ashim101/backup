@@ -1,6 +1,6 @@
 // src/middleware/validate.ts
 import { Request, Response, NextFunction } from "express";
-import { ZodError, ZodSchema } from "zod";
+import { ZodSchema } from "zod";
 
 export const validate = (schema: ZodSchema) => {
     return (req: Request, res: Response, next: NextFunction) => {
