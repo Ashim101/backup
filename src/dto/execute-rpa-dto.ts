@@ -9,13 +9,14 @@ const navigationStepSchema = z.object({
   step_order: z.number(),
   params: z.record(z.string(), z.any()).optional(),
   selector: z.string(),
-  action: z.enum(["Click", "Type", "Navigate", "Wait", "Scroll", "Extract"]),
+  action: z.enum(["CLICK", "INPUT", "NAVIGATE", "WAIT", "SCROLL", "EXTRACT", "HOVER"]),
   value: z.string(),
   wait_for: z.string().optional(),
   XPosition: z.number(),
   YPosition: z.number(),
   IsInitial: z.boolean(),
   IsFinal: z.boolean(),
+  selector_type: z.enum(["CLASS", "ID"]),
 });
 
 // Output configuration schema
@@ -40,7 +41,7 @@ const rpaSchema = z.object({
   Name: z.string().min(1, "RPA name cannot be empty"),
   Description: z.string().min(1, "RPA description cannot be empty"),
   Slug: z.string().min(1, "RPA slug cannot be empty"),
-  output_config: outputConfigSchema,
+  output_config: outputConfigSchema.optional(),
   navigation: z.array(navigationStepSchema).min(1, "At least one navigation step is required"),
   flows: z.array(flowSchema),
   start_url: z.string().url("Must be a valid URL"),
