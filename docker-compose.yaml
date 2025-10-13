@@ -2,6 +2,8 @@ version: "3.9"
 
 services:
   node-app:
+    image: ghcr.io/raralabs/rpa-engine:dev
+    container_name: ${RPA_CONTAINER_NAME}
     build:
       context: .
       dockerfile: Dockerfile
