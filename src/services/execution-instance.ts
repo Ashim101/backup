@@ -1,6 +1,9 @@
 import { rpa } from "../dto/execute-rpa-dto.js";
 import { closeBrowser, getBrowserInstance } from "../utils/browser-manager.js";
 import logger from "../utils/logger.js";
+import fs from "fs";
+import path from "path";
+
 
 // Types for better type safety
 type NavigationStep = rpa["navigation"][0];
@@ -66,6 +69,9 @@ async function executeStep(page: any, step: NavigationStep, stepIndex: number): 
 
 
 
+    console.log("Executing step:", step);
+
+
 
     const selector = step.selector_type === "ID" ? `#${step.selector}` : `.${step.selector}`;
     if (selector && step.action !== "NAVIGATE") {
@@ -88,7 +94,9 @@ async function executeStep(page: any, step: NavigationStep, stepIndex: number): 
             break;
 
         case "CLICK":
+            console.log("Clicking selector:", selector);
             await page.click(selector);
+            await page.waitForNetworkIdle({ idleTime: 500, timeout: 10000 });
             break;
 
         case "NAVIGATE":
@@ -110,12 +118,15 @@ async function executeStep(page: any, step: NavigationStep, stepIndex: number): 
 
         default:
             break;
+
+
     }
 
     // Wait for additional condition if specified
-    // if (step.wait_for) {
-    //     await page.waitForSelector(step.wait_for, { timeout: 10000 });
-    // }
+    if (step.wait_for) {
+
+        await page.waitForSelector(step.wait_for, { visible: true, timeout: 10000 });
+    }
     logger.info(`Executed step ${stepIndex + 1}: ${step.action} on ${step.selector || step.value}`);
 
 
@@ -123,6 +134,9 @@ async function executeStep(page: any, step: NavigationStep, stepIndex: number): 
 
 const executionInstance = async (startUrl: rpa["start_url"], navigationSteps: rpa["navigation"], flows: rpa["flows"]) => {
     let browser = null;
+    const DOWNLOAD_PATH = process.env.DOWNLOAD_PATH || path.resolve("/app/downloads");
+
+    // fs.mkdirSync(DOWNLOAD_PATH, { recursive: true });
 
     try {
         // Build the execution order based on flows
@@ -131,7 +145,14 @@ const executionInstance = async (startUrl: rpa["start_url"], navigationSteps: rp
         // Launch browser
         browser = await getBrowserInstance();
         const page = await browser.newPage();
+        await page.setViewport({ width: 1080, height: 1024 });
 
+
+        const client = await page.createCDPSession();
+        await client.send("Page.setDownloadBehavior", {
+            behavior: "allow",
+            downloadPath: DOWNLOAD_PATH,
+        });
         // Navigate to start URL
         await page.goto(startUrl, {
             waitUntil: 'networkidle2'
@@ -146,6 +167,7 @@ const executionInstance = async (startUrl: rpa["start_url"], navigationSteps: rp
         }
 
     } catch (error: any) {
+        console.error("Execution error:", error);
         throw error;
     } finally {
         // Always close browser

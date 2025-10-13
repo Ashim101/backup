@@ -28,7 +28,7 @@ const outputConfigSchema = z.object({
   extension: z.string(),
 });
 
-// Flow schema
+// Flow schemadocker exec chromium curl http://127.0.0.1:9222/json/version
 const flowSchema = z.object({
   ID: z.string(),
   from_Step_id: z.string().uuid(),

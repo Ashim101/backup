@@ -9,6 +9,7 @@ import logger from "../utils/logger.js";
 export const executeRPA = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
 
+    console.log("reached here")
 
     logger.info(req.body);
 
