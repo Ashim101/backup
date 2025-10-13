@@ -150,7 +150,6 @@ COPY package.json pnpm-lock.yaml ./
 
 # Install all dependencies (full install for build)
 RUN pnpm install --frozen-lockfile
-RUN pnpm add -D esbuild
 
 
 # ----------------------
@@ -162,14 +161,25 @@ WORKDIR /app
 # Copy source code
 COPY . .
 
+RUN pnpm exec tsc --noEmit
 # Bundle entire app into single JS file
 RUN pnpm exec esbuild src/server.ts \
-    --bundle \
-    --platform=node \
-    --target=node20 \
-    --outfile=dist/server.js \
-    --external:puppeteer \
-    --minify
+  --bundle \
+  --platform=node \
+  --target=node20 \
+  --outfile=dist/server.js \
+  --external:puppeteer-core \
+  --minify 
+# RUN pnpm exec esbuild src/server.ts \
+#   --bundle \
+#   --platform=node \
+#   --target=node20 \
+#   --outfile=dist/server.js \
+#   --external:puppeteer-core \
+#   --external:express \
+#   --external:cors \
+#   --minify 
+
 
 # ----------------------
 # Stage 3: Production image
@@ -194,7 +204,12 @@ USER appuser
 COPY --from=builder /app/dist/server.js ./server.js
 
 # Copy minimal Puppeteer files
-COPY --from=deps /app/node_modules/puppeteer-core ./node_modules/puppeteer-core
+# COPY --from=deps /app/node_modules/puppeteer-core ./node_modules/puppeteer-core
+# COPY --from=deps /app/node_modules/express ./node_modules/express
+# COPY --from=deps /app/node_modules/cors ./node_modules/cors
+# Instead of copying only express/cors/puppeteer-core
+COPY --from=deps /app/node_modules ./node_modules
+
 
 EXPOSE 3000
 
