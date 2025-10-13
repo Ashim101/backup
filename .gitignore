@@ -37,7 +37,7 @@ coverage/
 *.iml # IntelliJ IDEA
 
 # npm package lock files (if you are only using yarn or pnpm)
-package-lock.json
+# package-lock.json
 
 # yarn files (if you are only using npm or pnpm)
 yarn.lock
