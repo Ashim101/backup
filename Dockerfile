@@ -1,46 +1,202 @@
-# ----------------------
-# Stage 0: Build stage
-# ----------------------
-FROM node:20.11.1-alpine AS builder
+# # ----------------------
+# # Stage 0: Build stage
+# # ----------------------
+# FROM node:20.11.1-alpine AS builder
 
-# Set working directory
+# # Set working directory
+# WORKDIR /app
+
+# # Install PNPM
+# RUN npm install -g pnpm
+
+# # Copy package files
+# COPY package.json pnpm-lock.yaml ./
+
+# # Install dependencies
+# RUN pnpm install --frozen-lockfile
+
+# # Copy source code
+# COPY . .
+
+# # Build (if you have a build step)
+# RUN pnpm build
+
+# # ----------------------
+# # Stage 1: Production stage
+# # ----------------------
+# FROM node:20.11.1-alpine AS production
+
+# WORKDIR /app
+
+# # Install PNPM
+# RUN npm install -g pnpm
+
+# # Copy only needed files from builder
+# COPY --from=builder /app/package.json /app/pnpm-lock.yaml ./
+# COPY --from=builder /app/node_modules ./node_modules
+# COPY --from=builder /app/dist ./dist  
+
+# # Set NODE_ENV to production
+# ENV NODE_ENV=production
+
+# # Expose port
+# EXPOSE 3000
+
+# # Command to run the app
+# CMD ["node", "dist/server.js"]
+
+
+# ----------------------
+# Stage 0: Base image
+# ----------------------
+# FROM node:20.11.1-alpine AS base
+
+# # Install Puppeteer dependencies
+# RUN apk add --no-cache \
+#     chromium \
+#     nss \
+#     freetype \
+#     harfbuzz \
+#     ca-certificates \
+#     ttf-freefont \
+#     fontconfig \
+#     bash 
+
+
+# WORKDIR /app
+
+# # ----------------------
+# # Stage 1: Install dependencies
+# # ----------------------
+# FROM base AS deps
+
+# # Install pnpm globally
+# RUN npm install -g pnpm@10.11.0
+
+# # Copy package manifests
+# COPY package.json pnpm-lock.yaml ./
+
+# # Install only production dependencies
+# RUN pnpm install --frozen-lockfile --prod
+
+# # ----------------------
+# # Stage 2: Build app
+# # ----------------------
+# FROM deps AS builder
+# WORKDIR /app
+
+# # Copy dependencies from deps stage
+# COPY --from=deps /app/node_modules ./node_modules
+# COPY . .
+
+# # Build TypeScript to JavaScript
+# RUN pnpm run build
+
+# # ----------------------
+# # Stage 3: Production image
+# # ----------------------
+# FROM base AS runner
+# WORKDIR /app
+
+# # Set runtime environment
+# ENV NODE_ENV=production \
+#     PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser \
+#     PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+
+# # Create non-root user for security
+# RUN addgroup --system --gid 1001 nodejs \
+#     && adduser --system --uid 1001 appuser
+# USER appuser
+
+# # Copy compiled app & dependencies
+# COPY --from=builder /app/dist ./dist
+# COPY --from=builder /app/node_modules ./node_modules
+# COPY --from=builder /app/package.json ./package.json
+
+# # Expose port
+# EXPOSE 3000
+
+# # Start the compiled server
+# CMD ["node", "dist/server.js"]
+
+# ----------------------
+# Stage 0: Base image
+# ----------------------
+FROM node:20.11.1-alpine AS base
+
+# Install Chromium and necessary dependencies
+RUN apk add --no-cache \
+    chromium \
+    nss \
+    freetype \
+    harfbuzz \
+    ca-certificates \
+    ttf-freefont \
+    fontconfig \
+    bash
+
 WORKDIR /app
 
-# Install PNPM
-RUN npm install -g pnpm
+# ----------------------
+# Stage 1: Install dependencies
+# ----------------------
+FROM base AS deps
 
-# Copy package files
+# Install pnpm globally
+RUN npm install -g pnpm@10.11.0
+
+# Copy package manifests
 COPY package.json pnpm-lock.yaml ./
 
-# Install dependencies
+# Install all dependencies (full install for build)
 RUN pnpm install --frozen-lockfile
+RUN pnpm add -D esbuild
+
+
+# ----------------------
+# Stage 2: Build app with esbuild
+# ----------------------
+FROM deps AS builder
+WORKDIR /app
 
 # Copy source code
 COPY . .
 
-# Build (if you have a build step)
-RUN pnpm build
+# Bundle entire app into single JS file
+RUN pnpm exec esbuild src/server.ts \
+    --bundle \
+    --platform=node \
+    --target=node20 \
+    --outfile=dist/server.js \
+    --external:puppeteer \
+    --minify
 
 # ----------------------
-# Stage 1: Production stage
+# Stage 3: Production image
 # ----------------------
-FROM node:20.11.1-alpine AS production
-
+FROM base AS runner
 WORKDIR /app
 
-# Install PNPM
-RUN npm install -g pnpm
+ENV NODE_ENV=production \
+    PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser \
+    PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true \
+    DOWNLOAD_PATH=/app/downloads
 
-# Copy only needed files from builder
-COPY --from=builder /app/package.json /app/pnpm-lock.yaml ./
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/dist ./dist  
+# Create user/group and downloads folder
+RUN addgroup -g 1001 appgroup \
+    && adduser -u 1001 -G appgroup -s /bin/sh -D appuser \
+    && mkdir -p /app/downloads \
+    && chown -R appuser:appgroup /app/downloads
 
-# Set NODE_ENV to production
-ENV NODE_ENV=production
+USER appuser
 
-# Expose port
+# Copy bundled server file
+COPY --from=builder /app/dist/server.js ./server.js
+
+# Copy minimal Puppeteer files
+COPY --from=deps /app/node_modules/puppeteer-core ./node_modules/puppeteer-core
+
 EXPOSE 3000
 
-# Command to run the app
-CMD ["node", "dist/server.js"]
+CMD ["node", "server.js"]
+
