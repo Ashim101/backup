@@ -1,4 +1,4 @@
-ind: pipeline
+kind: pipeline
 name: Build and Push - DEV
 type: docker
 
