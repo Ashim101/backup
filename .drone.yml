@@ -18,7 +18,6 @@ steps:
       github_token:
         from_secret: GITHUB_TOKEN
     commands:
-      # - export RPA_CONTAINER_NAME=rpa-engine
       - docker compose -f docker-compose.yaml build 
       - docker login ghcr.io -u $github_username -p $github_token
       - docker compose -f docker-compose.yaml push || true
