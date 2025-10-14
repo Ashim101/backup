@@ -8,8 +8,8 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: node-app-app
-    volumes:
-      - ./downloads:/app/downloads
+    # volumes:
+    #   - /downloads:/app/downloads
 
     ports:
       - "5555:3000"
