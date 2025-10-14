@@ -67,11 +67,7 @@ function buildExecutionOrder(navigationSteps: NavigationStep[], flows: Flow[]): 
 // Function to execute a single step
 async function executeStep(page: any, step: NavigationStep, stepIndex: number): Promise<void> {
 
-
-
-    console.log("Executing step:", step);
-
-
+    logger.info(`Executing step ${stepIndex + 1}: ${step.action} on ${step.selector || step.value}`);
 
     const selector = step.selector_type === "ID" ? `#${step.selector}` : `.${step.selector}`;
     if (selector && step.action !== "NAVIGATE") {
@@ -94,9 +90,8 @@ async function executeStep(page: any, step: NavigationStep, stepIndex: number): 
             break;
 
         case "CLICK":
-            console.log("Clicking selector:", selector);
             await page.click(selector);
-            await page.waitForNetworkIdle({ idleTime: 5000, timeout: 20000 });
+            await page.waitForNetworkIdle({ idleTime: 500, timeout: 15000 });
             break;
 
         case "NAVIGATE":
