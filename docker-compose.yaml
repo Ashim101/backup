@@ -3,13 +3,12 @@ version: "3.9"
 services:
   node-app:
     image: ghcr.io/raralabs/rpa-engine:dev
-    # container_name: ${RPA_CONTAINER_NAME}
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: node-app-app
+    container_name: RPA-Engine
     volumes:
-      - ./downloads:/app/downloads
+      - /root/rpa-engine/downloads:/app/downloads
 
     ports:
       - "5555:3000"
