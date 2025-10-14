@@ -96,7 +96,7 @@ async function executeStep(page: any, step: NavigationStep, stepIndex: number): 
         case "CLICK":
             console.log("Clicking selector:", selector);
             await page.click(selector);
-            await page.waitForNetworkIdle({ idleTime: 500, timeout: 10000 });
+            await page.waitForNetworkIdle({ idleTime: 5000, timeout: 10000 });
             break;
 
         case "NAVIGATE":
