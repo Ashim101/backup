@@ -3,11 +3,10 @@ version: "3.9"
 services:
   node-app:
     image: ghcr.io/raralabs/rpa-engine:dev
-    container_name: RPA-Engine
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: node-app-app
+    container_name: RPA-Engine
     volumes:
       - /root/rpa-engine/downloads:/app/downloads
 
