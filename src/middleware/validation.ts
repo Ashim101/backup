@@ -5,7 +5,6 @@ import { ZodSchema } from "zod";
 export const validate = (schema: ZodSchema) => {
     return (req: Request, res: Response, next: NextFunction) => {
         try {
-            console.log("Validating request body:", req.body);
             const data = schema.parse(req.body); // validate req.body
             req.body = data; // bind typed data
             next();

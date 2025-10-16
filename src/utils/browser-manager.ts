@@ -120,18 +120,35 @@ import puppeteer, { Browser } from "puppeteer-core";
 import logger from "./logger.js";
 
 let browser: Browser | null = null;
+let browserLaunchPromise: Promise<Browser> | null = null;
 
 /**
  * Get or create browser instance (singleton) using local executable
+ * Race-condition safe: multiple simultaneous calls will wait for the same browser instance
  */
 export async function getBrowserInstance(): Promise<Browser> {
-    if (!browser) {
+    // If browser already exists and is connected, return it
+    if (browser && browser.isConnected()) {
+        logger.info("♻️  Reusing existing browser instance");
+        return browser;
+    }
+
+    // If browser is currently being launched, wait for that launch to complete
+    if (browserLaunchPromise) {
+        logger.info("⏳ Browser is launching, waiting for it to complete...");
+        return browserLaunchPromise;
+    }
+
+    // Start launching browser - store the promise so other calls can wait
+    logger.info("🚀 Launching new Chrome browser instance...");
+
+    browserLaunchPromise = (async () => {
         try {
             // Path to local Chrome or Chromium executable
-            const executablePath = process.env.CHROME_PATH || "/usr/bin/chromium-browser";
+            const executablePath = process.env.CHROME_PATH || "/usr/bin/google-chrome";
 
-            browser = await puppeteer.launch({
-                headless: true,           // Set true if you want headless
+            const newBrowser = await puppeteer.launch({
+                headless: false,           // Set true if you want headless
                 executablePath,            // Local Chrome executable
                 args: [
                     "--no-sandbox",
@@ -153,15 +170,22 @@ export async function getBrowserInstance(): Promise<Browser> {
                 ],
             });
 
+            browser = newBrowser;
             logger.info("✅ Successfully launched local Chrome/Chromium");
 
+            return newBrowser;
+
         } catch (error) {
+            browser = null;
             logger.error("❌ Failed to launch browser:", error);
             throw new Error(`Cannot launch local Chrome: ${error}`);
+        } finally {
+            // Clear the launch promise after completion (success or failure)
+            browserLaunchPromise = null;
         }
-    }
+    })();
 
-    return browser;
+    return browserLaunchPromise;
 }
 
 /**

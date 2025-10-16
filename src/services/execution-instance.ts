@@ -1,7 +1,7 @@
+import { Page } from "puppeteer-core";
 import { rpa } from "../dto/execute-rpa-dto.js";
 import { closeBrowser, getBrowserInstance } from "../utils/browser-manager.js";
 import logger from "../utils/logger.js";
-import fs from "fs";
 import path from "path";
 
 
@@ -90,6 +90,7 @@ async function executeStep(page: any, step: NavigationStep, stepIndex: number): 
             break;
 
         case "CLICK":
+            await page.waitForSelector(selector);
             await page.click(selector);
             await page.waitForNetworkIdle({ idleTime: 500, timeout: 15000 });
             break;
@@ -115,20 +116,24 @@ async function executeStep(page: any, step: NavigationStep, stepIndex: number): 
             break;
 
 
+
     }
+
+    logger.info(`Executed step ${stepIndex + 1}: ${step.action} on ${step.selector || step.value}`);
+
 
     // Wait for additional condition if specified
     if (step.wait_for) {
 
         await page.waitForSelector(step.wait_for, { visible: true, timeout: 10000 });
     }
-    logger.info(`Executed step ${stepIndex + 1}: ${step.action} on ${step.selector || step.value}`);
 
 
 }
 
 const executionInstance = async (startUrl: rpa["start_url"], navigationSteps: rpa["navigation"], flows: rpa["flows"]) => {
     let browser = null;
+    let page: Page | null = null;
     const DOWNLOAD_PATH = process.env.DOWNLOAD_PATH || path.resolve("/app/downloads");
 
     // fs.mkdirSync(DOWNLOAD_PATH, { recursive: true });
@@ -139,7 +144,7 @@ const executionInstance = async (startUrl: rpa["start_url"], navigationSteps: rp
 
         // Launch browser
         browser = await getBrowserInstance();
-        const page = await browser.newPage();
+        page = await browser.newPage();
         await page.setViewport({ width: 1080, height: 1024 });
 
 
@@ -166,8 +171,8 @@ const executionInstance = async (startUrl: rpa["start_url"], navigationSteps: rp
         throw error;
     } finally {
         // Always close browser
-        if (browser) {
-            await closeBrowser();
+        if (page) {
+            await page.close();
         }
     }
 };
