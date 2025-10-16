@@ -65,9 +65,14 @@ function buildExecutionOrder(navigationSteps: NavigationStep[], flows: Flow[]): 
 }
 
 // Function to execute a single step
-async function executeStep(page: any, step: NavigationStep, stepIndex: number): Promise<void> {
+async function executeStep(page: Page, step: NavigationStep, stepIndex: number): Promise<void> {
 
     logger.info(`Executing step ${stepIndex + 1}: ${step.action} on ${step.selector || step.value}`);
+    const client = await page.createCDPSession();
+    await client.send("Page.setDownloadBehavior", {
+        behavior: "allow",
+        downloadPath: "./downloads",
+    });
 
     const selector = step.selector_type === "ID" ? `#${step.selector}` : `.${step.selector}`;
     if (selector && step.action !== "NAVIGATE") {
@@ -93,6 +98,7 @@ async function executeStep(page: any, step: NavigationStep, stepIndex: number): 
             await page.waitForSelector(selector);
             await page.click(selector);
             await page.waitForNetworkIdle({ idleTime: 500, timeout: 15000 });
+
             break;
 
         case "NAVIGATE":
@@ -172,7 +178,7 @@ const executionInstance = async (startUrl: rpa["start_url"], navigationSteps: rp
     } finally {
         // Always close browser
         if (page) {
-            await page.close();
+            // await page.close();
         }
     }
 };
