@@ -16,7 +16,8 @@
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^5.1.0",
-    "puppeteer-core": "^24.23.0",
+    "puppeteer-cluster": "^0.24.0",
+    "puppeteer-core": "^24.25.0",
     "winston": "^3.18.3",
     "zod": "^4.1.11"
   },
