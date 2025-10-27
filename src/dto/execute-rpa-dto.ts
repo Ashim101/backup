@@ -9,7 +9,7 @@ const navigationStepSchema = z.object({
   step_order: z.number(),
   params: z.record(z.string(), z.any()).optional(),
   selector: z.string(),
-  action: z.enum(["CLICK", "INPUT", "NAVIGATE", "WAIT", "SCROLL", "EXTRACT", "HOVER"]),
+  action: z.enum(["CLICK", "INPUT", "NAVIGATE", "WAIT", "SCROLL", "EXTRACT", "HOVER", "SCREENSHOT"]),
   value: z.string(),
   wait_for: z.string().optional(),
   XPosition: z.number(),

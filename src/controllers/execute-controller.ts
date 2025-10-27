@@ -2,8 +2,8 @@
 import type { NextFunction, Request, Response } from "express";
 import catchAsync from "../utils/catchAssyncError.js";
 import type { rpa } from "../dto/execute-rpa-dto.js";
-import { executionQueue } from "../utils/execution-queue.js";
 import logger from "../utils/logger.js";
+import executionInstance from "../services/execution-instance.js";
 
 export const executeRPA = catchAsync(
   async (req: Request, res: Response, next: NextFunction) => {
@@ -12,26 +12,17 @@ export const executeRPA = catchAsync(
 
     logger.info(`📥 Received RPA request: ${ID}`);
 
-    // Add task to queue
-    executionQueue.enqueue({
-      id: ID,
-      startUrl: start_url,
-      navigation: navigation,
-      flows: flows
-    });
+    // Queue task to cluster (non-blocking - responds immediately)
+    await executionInstance(start_url, navigation, flows, ID);
 
-    // Get queue status
-    const status = executionQueue.getStatus();
-
-    // Respond immediately
+    // Respond immediately with acceptance
     res.status(200).json({
       success: true,
       message: "RPA task queued successfully",
       data: {
         id: ID,
-        queuePosition: status.queueSize,
-        activeExecutions: status.activeExecutions,
-        availableSlots: status.availableSlots
+        status: "queued",
+        message: "Task is being processed by the cluster"
       }
     });
   }
