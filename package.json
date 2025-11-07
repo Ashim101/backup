@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "",
   "main": "./src/server.ts",
-  "type": "module",
+  "type": "commonjs",
   "scripts": {
     "dev": "nodemon",
     "build": "tsc",
@@ -14,11 +14,17 @@
   "license": "ISC",
   "packageManager": "pnpm@10.11.0",
   "dependencies": {
+    "@google/genai": "^1.28.0",
+    "@google/generative-ai": "^0.24.1",
+    "basic-ftp": "^5.0.5",
     "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
     "express": "^5.1.0",
+    "npm": "^11.6.2",
     "puppeteer-cluster": "^0.24.0",
     "puppeteer-core": "^24.25.0",
     "winston": "^3.18.3",
+    "xlsx": "^0.18.5",
     "zod": "^4.1.11"
   },
   "devDependencies": {
