@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { ZodError } from "zod";
-import logger from "../utils/logger.js";
+import logger from "../utils/logger";
 const Error = (err: any, req: Request, res: Response, next: NextFunction) => {
   let statusCode = err.statusCode || 500;
   let message = err.message || "Internal server error";
@@ -40,6 +40,7 @@ const Error = (err: any, req: Request, res: Response, next: NextFunction) => {
 
   }
 
+  console.log("fromm error handler ")
   logger.error(message)
 
   res.status(statusCode).json({
