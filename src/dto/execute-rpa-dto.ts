@@ -9,14 +9,18 @@ const navigationStepSchema = z.object({
   step_order: z.number(),
   params: z.record(z.string(), z.any()).optional(),
   selector: z.string(),
-  action: z.enum(["CLICK", "INPUT", "NAVIGATE", "WAIT", "SCROLL", "EXTRACT", "HOVER", "SCREENSHOT"]),
+  action: z.enum(["CLICK", "INPUT", "NAVIGATE", "WAIT", "SCROLL", "SCRAPE", "HOVER", "CAPTCHA", "NAVIGATE", "SELECT", "ERROR_HANDLE"]),
   value: z.string(),
+  captcha_selector: z.string().optional(),
   wait_for: z.string().optional(),
+  wait_time: z.number().optional(),
   XPosition: z.number(),
   YPosition: z.number(),
   IsInitial: z.boolean(),
   IsFinal: z.boolean(),
-  selector_type: z.enum(["CLASS", "ID"]),
+  selector_type: z.enum(["CLASS", "ID", "XPATH"]),
+  scrape_type: z.enum(["TABLE", "INNER_TEXT", "DOWNLOAD", "SCREENSHOT"]).optional(),
+
 });
 
 // Output configuration schema
@@ -43,7 +47,7 @@ const rpaSchema = z.object({
   Slug: z.string().min(1, "RPA slug cannot be empty"),
   output_config: outputConfigSchema.optional(),
   navigation: z.array(navigationStepSchema).min(1, "At least one navigation step is required"),
-  flows: z.array(flowSchema),
+  flows: z.array(flowSchema).optional(),
   start_url: z.string().url("Must be a valid URL"),
   headless: z.boolean(),
   auth_type: z.string(),
@@ -55,6 +59,7 @@ const rpaSchema = z.object({
 
 const executeRpaSchema = z.object({
   rpa: rpaSchema.describe("RPA configuration object"),
+  request_id: z.uuid().optional().describe("Auto-generated unique request ID"),
 }).describe("Execute RPA request payload");
 
 // Type exports using z.infer
