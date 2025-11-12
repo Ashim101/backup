@@ -20,12 +20,13 @@ function initializeGemini() {
 }
 
 export async function solveCaptcha(
-  base64Image: string
+  base64Image: string,
+  prompt?: string
 ): Promise<string | null> {
 
   const geminiModel = initializeGemini();
 
-  const geminiPrompt = process.env.GEMINI_PROMPT
+  const geminiPrompt = prompt || "Solve this captcha";
 
   logger.info(`Using Gemini prompt: ${geminiPrompt}`);
 
@@ -39,7 +40,7 @@ export async function solveCaptcha(
     },
 
 
-    geminiPrompt || 'Solve this captcha',
+    geminiPrompt,
   ]);
 
   return result?.response.text().trim() || null;

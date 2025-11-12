@@ -24,7 +24,7 @@ app.use(Error);
 
 // Start server (cluster initializes on first task)
 app.listen(PORT, () => {
-    logger.info(` Server running on port ${PORT}`);
+logger.info(` Server running on port ${PORT}`);
 });
 
 // Graceful shutdown

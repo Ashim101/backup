@@ -12,6 +12,8 @@ const navigationStepSchema = z.object({
   action: z.enum(["CLICK", "INPUT", "NAVIGATE", "WAIT", "SCROLL", "SCRAPE", "HOVER", "CAPTCHA", "NAVIGATE", "SELECT", "ERROR_HANDLE"]),
   value: z.string(),
   captcha_selector: z.string().optional(),
+  prompt: z.string().optional(),
+  output_directory: z.string().optional(),
   wait_for: z.string().optional(),
   wait_time: z.number().optional(),
   XPosition: z.number(),
