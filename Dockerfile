@@ -273,6 +273,7 @@ RUN pnpm exec esbuild src/server.ts \
   --outfile=dist/server.js \
   --external:puppeteer-core \
   --external:express \
+  --external:ssh2-sftp-client \
   --minify
 
 
