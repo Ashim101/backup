@@ -285,7 +285,7 @@ export async function initialize<T>(): Promise<void> {
             maxConcurrency: parseInt(process.env.CLUSTER_MAX_CONCURRENCY || "1"),
             // maxConcurrency: 1,
             puppeteerOptions: {
-                headless: false,
+                headless: true,
                 executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome",
                 args: [
                     "--no-sandbox",
