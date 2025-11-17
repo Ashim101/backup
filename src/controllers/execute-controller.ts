@@ -16,6 +16,15 @@ export const executeRPA = catchAsync(
       rpa_id: ID,
       url: start_url
     });
+    logger.info('RPA request received', {
+      // request_id,
+      // rpa_id: ID,
+      // url: start_url,
+      // rpa: 
+      rpaData
+    });
+
+
 
 
 

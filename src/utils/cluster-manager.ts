@@ -1,11 +1,253 @@
 import { Cluster } from "puppeteer-cluster";
 import logger from "./logger";
-import { ExecuteRpaProps, getSteps } from "../services/execution-instance";
+import { ExecuteRpaProps, getSteps, getSubFlowSteps } from "../services/execution-instance";
 import { Page } from "puppeteer-core";
 import { executeStep, getSelector } from "./execute-step";
+import { rpa } from "../dto/execute-rpa-dto";
+import { wait } from "./wait-function";
 
 let cluster: Cluster | null = null;
 let initPromise: Promise<void> | null = null;
+
+/**
+ * Handle LOOP step execution
+ * Simple implementation: iterate and execute sub-flow
+ */
+async function handleLoopStep(
+    page: Page,
+    step: rpa["navigation"][0],
+    data: ExecuteRpaProps,
+    pageDefaultTimeoutMs: number
+): Promise<void> {
+    const loopConfig = step.loop_config;
+    if (!loopConfig) {
+        throw new Error("LOOP step missing loop_config");
+    }
+
+    const { from_id, to_id, loop_type } = loopConfig;
+
+    // Get sub-flow steps
+    const subFlowSteps = getSubFlowSteps(data.navigationSteps, data.flows, from_id, to_id);
+
+    logger.info("LOOP step started", {
+        request_id: data.request_id,
+        rpa_id: data.id,
+        loop_type,
+        from_id,
+        to_id,
+        sub_flow_steps: subFlowSteps.length
+    });
+
+    if (loop_type === "CUSTOM") {
+        // CUSTOM: Iterate through custom values
+        const values = loopConfig.loop_type_custom || [];
+
+        for (let i = 0; i < values.length; i++) {
+            logger.info(`Loop iteration ${i + 1}/${values.length}`, {
+                request_id: data.request_id,
+                value: values[i]
+            });
+
+            // Track current page within loop (may change with NEW_TAB)
+            let loopCurrentPage = page;
+            const loopPageStack: Page[] = [page];
+
+            // Execute sub-flow for this iteration
+            for (let j = 0; j < subFlowSteps.length; j++) {
+                const subStep = subFlowSteps[j];
+
+                // Handle NEW_TAB within loop
+                if (subStep.action === "NEW_TAB") {
+                    // For first step, use custom selector value with proper formatting
+                    let actualSelector: string;
+                    if (j === 0) {
+                        // Create modified step with custom selector to get proper formatting
+                        const modifiedStep = { ...subStep, selector: values[i] };
+                        actualSelector = getSelector(modifiedStep, "selector");
+                    } else {
+                        actualSelector = getSelector(subStep, "selector");
+                    }
+
+                    logger.info("NEW_TAB: Opening new tab in loop", {
+                        request_id: data.request_id,
+                        iteration: i + 1,
+                        selector: actualSelector,
+                        selector_type: subStep.selector_type
+                    });
+
+                    await loopCurrentPage.waitForSelector(actualSelector);
+
+                    const newPagePromise = new Promise<Page>((resolve) =>
+                        loopCurrentPage.browser().once('targetcreated', async target => {
+                            const newPage = await target.page();
+                            if (newPage) resolve(newPage);
+                        })
+                    );
+
+                    await loopCurrentPage.click(actualSelector, { button: 'middle' });
+                    const newPage = await newPagePromise;
+                    loopPageStack.push(newPage);
+                    loopCurrentPage = newPage;
+                    await loopCurrentPage.bringToFront();
+
+                    logger.info("NEW_TAB in loop: Switched to new tab", {
+                        request_id: data.request_id,
+                        step_name: subStep.Name,
+                        iteration: i + 1
+                    });
+                }
+                // Handle CLOSE_TAB within loop
+                else if (subStep.action === "CLOSE_TAB") {
+                    await wait(10000)
+                    await loopCurrentPage.close();
+                    loopPageStack.pop();
+                    if (loopPageStack.length > 0) {
+                        loopCurrentPage = loopPageStack[loopPageStack.length - 1];
+                        await loopCurrentPage.bringToFront();
+                        logger.info("CLOSE_TAB in loop: Returned to previous tab", {
+                            request_id: data.request_id,
+                            step_name: subStep.Name,
+                            iteration: i + 1
+                        });
+                    }
+                }
+                // Regular step execution
+                else {
+                    // For the first step (from step), use the custom selector value
+                    if (j === 0) {
+                        const modifiedStep = { ...subStep, selector: values[i] };
+                        await executeStep({
+                            page: loopCurrentPage,
+                            step: modifiedStep,
+                            data: {
+                                id: data.id,
+                                request_id: data.request_id,
+                                startUrl: data.startUrl,
+                            },
+                            pageDefaultTimeoutMs,
+                        });
+                    } else {
+                        await executeStep({
+                            page: loopCurrentPage,
+                            step: subStep,
+                            data: {
+                                id: data.id,
+                                request_id: data.request_id,
+                                startUrl: data.startUrl,
+                            },
+                            pageDefaultTimeoutMs,
+                        });
+                    }
+                }
+            }
+        }
+    } else if (loop_type === "SELECTOR") {
+        // SELECTOR: Iterate through DOM elements
+        const selector = loopConfig.loop_type_selector;
+        if (!selector) {
+            throw new Error("SELECTOR loop missing loop_type_selector");
+        }
+
+        const elements = await page.$$(selector);
+        logger.info(`Found ${elements.length} elements for SELECTOR loop`, {
+            request_id: data.request_id,
+            selector
+        });
+
+        for (let i = 0; i < elements.length; i++) {
+            logger.info(`Loop iteration ${i + 1}/${elements.length}`, {
+                request_id: data.request_id,
+                selector,
+                elementIndex: i
+            });
+
+            // Track current page within loop (may change with NEW_TAB)
+            let loopCurrentPage = page;
+            const loopPageStack: Page[] = [page];
+
+            // Execute sub-flow for this iteration
+            for (let j = 0; j < subFlowSteps.length; j++) {
+                const subStep = subFlowSteps[j];
+
+                // Handle NEW_TAB within loop
+                if (subStep.action === "NEW_TAB") {
+                    const sel = getSelector(subStep, "selector");
+                    // For first step, use indexed selector
+                    // const actualSelector = j === 0 ? `${selector}:nth-of-type(${i + 1})` : sel;
+                    const actualSelector = sel;
+                    await loopCurrentPage.waitForSelector(actualSelector);
+
+                    const newPagePromise = new Promise<Page>((resolve) =>
+                        loopCurrentPage.browser().once('targetcreated', async target => {
+                            const newPage = await target.page();
+                            if (newPage) resolve(newPage);
+                        })
+                    );
+
+                    await loopCurrentPage.click(actualSelector, { button: 'middle' });
+                    const newPage = await newPagePromise;
+                    loopPageStack.push(newPage);
+                    loopCurrentPage = newPage;
+                    await loopCurrentPage.bringToFront();
+
+                    logger.info("NEW_TAB in loop: Switched to new tab", {
+                        request_id: data.request_id,
+                        step_name: subStep.Name,
+                        iteration: i + 1
+                    });
+                }
+                // Handle CLOSE_TAB within loop
+                else if (subStep.action === "CLOSE_TAB") {
+                    await loopCurrentPage.close();
+                    loopPageStack.pop();
+                    if (loopPageStack.length > 0) {
+                        loopCurrentPage = loopPageStack[loopPageStack.length - 1];
+                        await loopCurrentPage.bringToFront();
+                        logger.info("CLOSE_TAB in loop: Returned to previous tab", {
+                            request_id: data.request_id,
+                            step_name: subStep.Name,
+                            iteration: i + 1
+                        });
+                    }
+                }
+                // Regular step execution
+                else {
+                    // For the first step (from step), use the indexed element
+                    if (j === 0) {
+                        // const modifiedStep = { ...subStep, selector: `${selector}:nth-of-type(${i + 1})` };
+                        const modifiedStep = { ...subStep, selector: `${selector}` };
+                        await executeStep({
+                            page: loopCurrentPage,
+                            step: modifiedStep,
+                            data: {
+                                id: data.id,
+                                request_id: data.request_id,
+                                startUrl: data.startUrl,
+                            },
+                            pageDefaultTimeoutMs,
+                        });
+                    } else {
+                        await executeStep({
+                            page: loopCurrentPage,
+                            step: subStep,
+                            data: {
+                                id: data.id,
+                                request_id: data.request_id,
+                                startUrl: data.startUrl,
+                            },
+                            pageDefaultTimeoutMs,
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    logger.info("LOOP step completed", {
+        request_id: data.request_id,
+        rpa_id: data.id
+    });
+}
 
 /**
  * Initialize cluster and define the task
@@ -43,7 +285,7 @@ export async function initialize<T>(): Promise<void> {
             maxConcurrency: parseInt(process.env.CLUSTER_MAX_CONCURRENCY || "1"),
             // maxConcurrency: 1,
             puppeteerOptions: {
-                headless: true,
+                headless: false,
                 executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome",
                 args: [
                     "--no-sandbox",
@@ -73,7 +315,7 @@ export async function initialize<T>(): Promise<void> {
                     height: 900,
                 });
 
-                page.setDefaultTimeout(60000); // 120 seconds
+                page.setDefaultTimeout(PAGE_DEFAULT_TIMEOUT_MS); // 120 seconds
 
                 // Navigate to start URL
                 await page.goto(data.startUrl, { waitUntil: "networkidle2" });
@@ -82,23 +324,77 @@ export async function initialize<T>(): Promise<void> {
                 const steps = getSteps(data.navigationSteps, data.flows);
                 logger.info("Ordered steps retrieved", { steps });
 
+                // Track current page (may change with NEW_TAB)
+                let currentPage = page;
+                const pageStack: Page[] = [page]; // Stack to track page history
+
                 // Execute each step
                 for (const step of steps) {
                     try {
-                        await executeStep({
-                            page,
-                            step,
-                            data: {
-                                id: data.id,
+                        // Handle NEW_TAB action specially
+                        if (step.action === "NEW_TAB") {
+                            const sel = getSelector(step, "selector");
+                            await currentPage.waitForSelector(sel);
+
+                            // Listen for new tab
+                            const newPagePromise = new Promise<Page>((resolve) =>
+                                currentPage.browser().once('targetcreated', async target => {
+                                    const newPage = await target.page();
+                                    if (newPage) resolve(newPage);
+                                })
+                            );
+
+                            // Ctrl+Click to open in new tab
+                            await currentPage.click(sel, { button: 'middle' });
+
+                            // Wait for new page and switch to it
+                            const newPage = await newPagePromise;
+                            pageStack.push(newPage); // Track in stack
+                            currentPage = newPage;
+                            await currentPage.bringToFront();
+
+                            logger.info("NEW_TAB: Switched to new tab", {
                                 request_id: data.request_id,
-                                startUrl: data.startUrl,
-                            },
-                            pageDefaultTimeoutMs: PAGE_DEFAULT_TIMEOUT_MS,
-                        });
+                                step_name: step.Name
+                            });
+                        }
+                        // Handle CLOSE_TAB action specially
+                        else if (step.action === "CLOSE_TAB") {
+                            await currentPage.close();
+
+                            // Remove closed page from stack
+                            pageStack.pop();
+
+                            // Switch to previous page
+                            if (pageStack.length > 0) {
+                                currentPage = pageStack[pageStack.length - 1];
+                                await currentPage.bringToFront();
+
+                                logger.info("CLOSE_TAB: Closed tab and returned to previous", {
+                                    request_id: data.request_id,
+                                    step_name: step.Name
+                                });
+                            }
+                        }
+                        // Handle LOOP action specially
+                        else if (step.action === "LOOP") {
+                            await handleLoopStep(currentPage, step, data, PAGE_DEFAULT_TIMEOUT_MS);
+                        } else {
+                            await executeStep({
+                                page: currentPage,
+                                step,
+                                data: {
+                                    id: data.id,
+                                    request_id: data.request_id,
+                                    startUrl: data.startUrl,
+                                },
+                                pageDefaultTimeoutMs: PAGE_DEFAULT_TIMEOUT_MS,
+                            });
+                        }
 
                         if (step.wait_for) {
                             const sel = getSelector(step, "wait_for");
-                            await page.waitForSelector(sel);
+                            await currentPage.waitForSelector(sel);
                         }
                     } catch (err: any) {
                         logger.error("Step failed - executing error handler", {
@@ -130,7 +426,7 @@ export async function initialize<T>(): Promise<void> {
                                 //     rpa_id: data.id,
                                 //     error_handler: errorHandleStep.Name
                                 // });
-                                const clickItem = await page.waitForSelector(selector);
+                                const clickItem = await currentPage.waitForSelector(selector);
 
                                 if (!clickItem) {
                                     logger.warn("Error handler selector not found on page", {
@@ -152,7 +448,7 @@ export async function initialize<T>(): Promise<void> {
 
                                 // Try to wait for network idle after click
                                 // try {
-                                await page.waitForNetworkIdle({ idleTime: 500 });
+                                await currentPage.waitForNetworkIdle({ idleTime: 500 });
                                 // } catch (networkErr) {
                                 //     logger.warn('Network idle failed after error handler click', {
                                 //         request_id: data.request_id,

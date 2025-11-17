@@ -57,4 +57,31 @@ export function getSteps(steps: rpa["navigation"], flows: rpa["flows"]) {
     return result;
 }
 
+/**
+ * Get steps between from_id and to_id for loop execution
+ */
+export function getSubFlowSteps(
+    steps: rpa["navigation"],
+    flows: rpa["flows"],
+    fromId: string,
+    toId: string
+): rpa["navigation"] {
+    const startStep = steps.find(s => s.ID === fromId);
+    if (!startStep) throw new Error(`Start step not found: ${fromId}`);
+
+    const result: rpa["navigation"] = [startStep];
+    let current = startStep;
+
+    while (current.ID !== toId && result.length < 100) {
+        const next = flows?.find(f => f.from_Step_id === current.ID);
+        if (!next) break;
+        const step = steps.find(s => s.ID === next.to_Step_id);
+        if (!step) break;
+        result.push(step);
+        current = step;
+    }
+
+    return result;
+}
+
 export default executionInstance;
