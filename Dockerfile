@@ -230,7 +230,8 @@ RUN apk add --no-cache \
     ca-certificates \
     ttf-freefont \
     fontconfig \
-    bash
+    bash \
+    curl
 
 WORKDIR /app
 
