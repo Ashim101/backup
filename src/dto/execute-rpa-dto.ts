@@ -1,28 +1,47 @@
 import z from "zod";
 
 // Navigation step schema
+
+const loopCofigSchema = z.object({
+  ID: z.string().optional(),
+  loop_type: z.enum(["CUSTOM", "SELECTOR"]),
+  from_id: z.string(),
+  to_id: z.string(),
+  loop_type_selector: z.string().nullable().optional(),
+  loop_type_custom: z.array(z.string()).nullable().optional(),
+  from_step: z.string().optional(),
+  to_step: z.string().optional(),
+
+});
 const navigationStepSchema = z.object({
   ID: z.string(),
   Name: z.string(),
-  Description: z.string(),
+  Description: z.string().nullable().optional(),
   slug: z.string(),
   step_order: z.number(),
   params: z.record(z.string(), z.any()).optional(),
   selector: z.string(),
-  action: z.enum(["CLICK", "INPUT", "NAVIGATE", "WAIT", "SCROLL", "SCRAPE", "HOVER", "CAPTCHA", "NAVIGATE", "SELECT", "ERROR_HANDLE"]),
+  action: z.enum(["CLICK", "INPUT", "NAVIGATE", "WAIT", "SCROLL", "SCRAPE", "HOVER", "CAPTCHA", "NAVIGATE", "SELECT", "ERROR_HANDLE", "NEW_TAB", "CLOSE_TAB", "LOOP"]),
   value: z.string(),
-  captcha_selector: z.string().optional(),
-  prompt: z.string().optional(),
-  output_directory: z.string().optional(),
-  wait_for: z.string().optional(),
-  wait_time: z.number().optional(),
+  captcha_selector: z.string().nullable().optional(),
+  prompt: z.string().nullable().optional(),
+  output_directory: z.string().nullable().optional(),
+  wait_for: z.string().nullable().optional(),
+  wait_time: z.number().nullable().optional(),
   XPosition: z.number(),
   YPosition: z.number(),
   IsInitial: z.boolean(),
   IsFinal: z.boolean(),
+  script: z.string().nullable().optional(),
   selector_type: z.enum(["CLASS", "ID", "XPATH"]),
-  scrape_type: z.enum(["TABLE", "INNER_TEXT", "DOWNLOAD", "SCREENSHOT"]).optional(),
-
+  scrape_type: z.enum(["TABLE", "INNER_TEXT", "DOWNLOAD", "SCREENSHOT"]).nullable().optional(),
+  loop_config: loopCofigSchema.nullable().optional(),
+  loop_id: z.string().nullable().optional(),
+  rpa_id: z.string().optional(),
+  Rpa: z.any().nullable().optional(),
+  CreatedAt: z.string().optional(),
+  UpdatedAt: z.string().optional(),
+  DeletedAt: z.any().nullable().optional(),
 });
 
 // Output configuration schema
@@ -34,18 +53,22 @@ const outputConfigSchema = z.object({
   extension: z.string(),
 });
 
-// Flow schemadocker exec chromium curl http://127.0.0.1:9222/json/version
+// Flow schema
 const flowSchema = z.object({
   ID: z.string(),
-  from_Step_id: z.string().uuid(),
-  to_Step_id: z.string().uuid(),
+  from_Step_id: z.uuid(),
+  to_Step_id: z.uuid(),
+  rpa_id: z.string().optional(),
+  Rpa: z.any().nullable().optional(),
+  from_Step: z.any().optional(),
+  to_Step: z.any().optional(),
 });
 
 // Main RPA schema
 const rpaSchema = z.object({
   ID: z.string(),
   Name: z.string().min(1, "RPA name cannot be empty"),
-  Description: z.string().min(1, "RPA description cannot be empty"),
+  Description: z.string().nullable().optional(),
   Slug: z.string().min(1, "RPA slug cannot be empty"),
   output_config: outputConfigSchema.optional(),
   navigation: z.array(navigationStepSchema).min(1, "At least one navigation step is required"),
@@ -57,6 +80,7 @@ const rpaSchema = z.object({
   pagination: z.boolean(),
   retrieval_type: z.string(),
   cron: z.boolean(),
+
 });
 
 const executeRpaSchema = z.object({
@@ -68,6 +92,7 @@ const executeRpaSchema = z.object({
 export type ExecuteRpaDto = z.infer<typeof executeRpaSchema>;
 
 export type rpa = z.infer<typeof rpaSchema>;
+export type LOOP_CONFIG = z.infer<typeof loopCofigSchema>
 
 export {
   executeRpaSchema,

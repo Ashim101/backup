@@ -6,7 +6,7 @@ import logger from "./logger";
 import { solveCaptcha } from "./gemini";
 import { wait } from "./wait-function";
 import { uploadFileToSFTP } from "./ftp-client";
-import { rpa } from "../dto/execute-rpa-dto";
+import { LOOP_CONFIG, rpa } from "../dto/execute-rpa-dto";
 
 type SelectorField = "selector" | "wait_for" | "captcha_selector";
 
@@ -50,6 +50,7 @@ export interface ExecuteStepOptions {
         startUrl: string;
     };
     pageDefaultTimeoutMs: number;
+    loopSelector?: string;
 }
 
 /**
@@ -70,8 +71,16 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
         case "INPUT":
             await page.waitForNetworkIdle({ idleTime: 500 });
             await page.waitForSelector(sel);
-            await page.type(sel, step.value);
-            await page.waitForNetworkIdle({ idleTime: 500 });
+            const script = step.script;
+
+            let value = step.value
+            if (script) {
+                value = new Function(script)();
+                console.log("Executed script for INPUT action, value:", value);
+            }
+
+            await page.type(sel, value);
+            await page.waitForNetworkIdle({ idleTime: 10000 });
             break;
 
         case "HOVER":
@@ -95,6 +104,13 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
             await page.waitForSelector(sel);
             await page.select(sel, step.value);
             break;
+        // case "LOOP":
+        //     // LOOP is handled at cluster-manager level, not here
+        //     logger.warn("LOOP action encountered in executeStep - should be handled at cluster level", {
+        //         request_id: data.request_id,
+        //         step_name: step.Name
+        //     });
+        //     break;
 
         case "SCRAPE":
             await page.waitForSelector(sel);
@@ -263,7 +279,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 step_order: step.step_order,
             });
 
-            const captchaText = await solveCaptcha(base64Captcha, step.prompt);
+            const captchaText = await solveCaptcha(base64Captcha, step.prompt as string);
 
             if (!captchaText) {
                 throw new Error(
@@ -282,6 +298,16 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
             const delay = (ms: number) =>
                 new Promise((resolve) => setTimeout(resolve, ms));
             await delay(10000);
+            break;
+
+        case "NEW_TAB":
+        case "CLOSE_TAB":
+            // NEW_TAB and CLOSE_TAB are handled at cluster-manager level
+            logger.info("Tab action handled at cluster level", {
+                request_id: data.request_id,
+                action: step.action,
+                step_name: step.Name
+            });
             break;
 
         default:
