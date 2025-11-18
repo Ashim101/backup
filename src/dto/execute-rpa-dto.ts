@@ -28,6 +28,7 @@ const navigationStepSchema = z.object({
   output_directory: z.string().nullable().optional(),
   wait_for: z.string().nullable().optional(),
   wait_time: z.number().nullable().optional(),
+  iframe_selector: z.string().nullable().optional(), // Always XPATH
   XPosition: z.number(),
   YPosition: z.number(),
   IsInitial: z.boolean(),

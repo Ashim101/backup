@@ -1,4 +1,4 @@
-import { Page } from "puppeteer-core";
+import { Page, Frame, ElementHandle } from "puppeteer-core";
 import path from "path";
 import fs from "fs";
 import XLSX from "xlsx";
@@ -9,6 +9,100 @@ import { uploadFileToSFTP } from "./ftp-client";
 import { LOOP_CONFIG, rpa } from "../dto/execute-rpa-dto";
 
 type SelectorField = "selector" | "wait_for" | "captcha_selector";
+
+// Configuration: Auto-detect iframe if selector not found in main page
+const AUTO_DETECT_IFRAME = true
+
+/**
+ * Get iframe by XPATH selector (iframe_selector is always XPATH)
+ */
+async function getIframeBySelector(
+    page: Page,
+    iframeSelector: string
+): Promise<Frame> {
+    // Always treat iframe_selector as XPATH
+    const formattedSelector = iframeSelector.startsWith("xpath=")
+        ? iframeSelector
+        : `xpath=${iframeSelector}`;
+
+    const iframeElement = await page.waitForSelector(formattedSelector);
+    if (!iframeElement) {
+        throw new Error(`Iframe not found: ${iframeSelector}`);
+    }
+
+    const frame = await iframeElement.contentFrame();
+    if (!frame) {
+        throw new Error(`Could not access iframe content: ${iframeSelector}`);
+    }
+
+    return frame;
+}
+
+/**
+ * Search for selector in all iframes
+ */
+async function findSelectorInFrames(
+    page: Page,
+    selector: string,
+    timeout: number = 2000
+): Promise<Frame> {
+    logger.info("Searching for selector in all iframes...", { selector });
+
+    const frames = page.frames();
+    for (const frame of frames) {
+        if (frame === page.mainFrame()) continue; // Skip main frame
+
+        try {
+            await frame.waitForSelector(selector, { timeout });
+            logger.info("Selector found in iframe", {
+                selector,
+                frameUrl: frame.url()
+            });
+            return frame;
+        } catch {
+            continue; // Try next frame
+        }
+    }
+
+    throw new Error(`Selector not found in any iframe: ${selector}`);
+}
+
+/**
+ * Helper function to find selector context (main page, explicit iframe, or auto-detected iframe)
+ * Returns the frame/page context where the selector was found
+ */
+async function findSelectorContext(
+    page: Page,
+    selector: string,
+    step: rpa["navigation"][0],
+    timeout: number = 60000
+): Promise<Page | Frame> {
+    // Check if explicit iframe selector is provided (always XPATH)
+    if (step.iframe_selector) {
+        logger.info("Using explicit iframe XPATH selector", {
+            iframe_selector: step.iframe_selector
+        });
+        const frame = await getIframeBySelector(page, step.iframe_selector);
+        await frame.waitForSelector(selector, { timeout });
+        return frame;
+    }
+
+    // Try main page first
+    try {
+        await page.waitForSelector(selector, { timeout: 5000 });
+        return page;
+    } catch (error) {
+        // If AUTO_DETECT_IFRAME is enabled, search all iframes
+        if (AUTO_DETECT_IFRAME) {
+            logger.info("Selector not found in main page, auto-detecting iframe...", { selector });
+            const frame = await findSelectorInFrames(page, selector, 2000);
+            return frame;
+        } else {
+            // If auto-detect is disabled, throw error
+            throw new Error(`Selector not found in main page: ${selector}. Enable AUTO_DETECT_IFRAME=true or provide iframe_selector.`);
+        }
+    }
+}
 
 /**
  * Get the properly formatted selector based on selector type
@@ -63,14 +157,17 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
     switch (step.action) {
         case "CLICK":
             await page.waitForNetworkIdle({ idleTime: 500 });
-            await page.waitForSelector(sel);
-            await page.click(sel);
+            const clickContext = await findSelectorContext(page, sel, step, pageDefaultTimeoutMs);
+            await clickContext.waitForSelector(sel);
+            await clickContext.click(sel);
             await page.waitForNetworkIdle({ idleTime: 500 });
+
             break;
 
         case "INPUT":
             await page.waitForNetworkIdle({ idleTime: 500 });
-            await page.waitForSelector(sel);
+            const inputContext = await findSelectorContext(page, sel, step, pageDefaultTimeoutMs);
+            await inputContext.waitForSelector(sel);
             const script = step.script;
 
             let value = step.value
@@ -87,15 +184,16 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
             // await page.keyboard.press('Backspace'); // Delete selected text
 
             if (inputValue) {
-                await page.type(sel, inputValue); // Add small delay between keystrokes
+                await inputContext.type(sel, inputValue); // Add small delay between keystrokes
             }
 
             await page.waitForNetworkIdle({ idleTime: 1000 });
             break;
 
         case "HOVER":
-            await page.waitForSelector(sel);
-            await page.hover(sel);
+            const hoverContext = await findSelectorContext(page, sel, step, pageDefaultTimeoutMs);
+            await hoverContext.waitForSelector(sel);
+            await hoverContext.hover(sel);
             break;
 
         case "SCROLL":
@@ -111,8 +209,9 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
             break;
 
         case "SELECT":
-            await page.waitForSelector(sel);
-            await page.select(sel, step.value);
+            const selectContext = await findSelectorContext(page, sel, step, pageDefaultTimeoutMs);
+            await selectContext.waitForSelector(sel);
+            await selectContext.select(sel, step.value);
             break;
         // case "LOOP":
         //     // LOOP is handled at cluster-manager level, not here
@@ -123,10 +222,11 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
         //     break;
 
         case "SCRAPE":
-            await page.waitForSelector(sel);
+            const scrapeContext = await findSelectorContext(page, sel, step, pageDefaultTimeoutMs);
+            await scrapeContext.waitForSelector(sel);
 
             if (step.scrape_type === "INNER_TEXT") {
-                const text = await page.$eval(
+                const text = await scrapeContext.$eval(
                     sel,
                     (el) => (el as HTMLElement).innerText
                 );
@@ -149,7 +249,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 fs.writeFileSync(filePath, text, "utf-8");
 
             } else if (step.scrape_type === "TABLE") {
-                const table = await page.waitForSelector(sel);
+                const table = await scrapeContext.waitForSelector(sel);
                 const rows =
                     (await table?.$$eval("tr", (trs) =>
                         trs.map((tr) => {
@@ -191,8 +291,9 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
 
                 const beforeFiles = new Set(fs.readdirSync(downloadDir));
 
-                await page.waitForSelector(sel);
-                await page.click(sel);
+                const downloadContext = await findSelectorContext(page, sel, step, pageDefaultTimeoutMs);
+                await downloadContext.waitForSelector(sel);
+                await downloadContext.click(sel);
                 await page.waitForNetworkIdle({
                     idleTime: 500,
                     timeout: waitTime,
@@ -242,7 +343,8 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 }
 
                 if (step.selector) {
-                    const fileElement = await page.waitForSelector(sel);
+                    const screenshotContext = await findSelectorContext(page, sel, step, pageDefaultTimeoutMs);
+                    const fileElement = await screenshotContext.waitForSelector(sel);
                     await fileElement?.screenshot({
                         path: path.join(
                             screenshotDir,
@@ -273,7 +375,8 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
 
         case "CAPTCHA":
             const captchaSel = getSelector(step, "captcha_selector");
-            const captchaElement = await page.waitForSelector(captchaSel);
+            const captchaImgContext = await findSelectorContext(page, captchaSel, step, pageDefaultTimeoutMs);
+            const captchaElement = await captchaImgContext.waitForSelector(captchaSel);
 
             if (!captchaElement) {
                 throw new Error("Captcha element not found");
@@ -297,7 +400,8 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 );
             }
 
-            await page.type(sel, captchaText);
+            const captchaInputContext = await findSelectorContext(page, sel, step, pageDefaultTimeoutMs);
+            await captchaInputContext.type(sel, captchaText);
 
             logger.info("Captcha solved and entered", {
                 request_id: data.request_id,
