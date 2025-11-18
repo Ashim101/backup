@@ -44,7 +44,7 @@ async function getIframeBySelector(
 async function findSelectorInFrames(
     page: Page,
     selector: string,
-    timeout: number = 2000
+    timeout: number
 ): Promise<Frame> {
     logger.info("Searching for selector in all iframes...", { selector });
 
@@ -70,12 +70,13 @@ async function findSelectorInFrames(
 /**
  * Helper function to find selector context (main page, explicit iframe, or auto-detected iframe)
  * Returns the frame/page context where the selector was found
+ * Note: Frames don't have setDefaultTimeout(), so timeout must be passed to each operation
  */
 async function findSelectorContext(
     page: Page,
     selector: string,
     step: rpa["navigation"][0],
-    timeout: number = 60000
+    pageDefaultTimeoutMs: number
 ): Promise<Page | Frame> {
     // Check if explicit iframe selector is provided (always XPATH)
     if (step.iframe_selector) {
@@ -83,19 +84,19 @@ async function findSelectorContext(
             iframe_selector: step.iframe_selector
         });
         const frame = await getIframeBySelector(page, step.iframe_selector);
-        await frame.waitForSelector(selector, { timeout });
+        await frame.waitForSelector(selector, { timeout: pageDefaultTimeoutMs });
         return frame;
     }
 
     // Try main page first
     try {
-        await page.waitForSelector(selector, { timeout: 5000 });
+        await page.waitForSelector(selector);
         return page;
     } catch (error) {
         // If AUTO_DETECT_IFRAME is enabled, search all iframes
         if (AUTO_DETECT_IFRAME) {
             logger.info("Selector not found in main page, auto-detecting iframe...", { selector });
-            const frame = await findSelectorInFrames(page, selector, 2000);
+            const frame = await findSelectorInFrames(page, selector, pageDefaultTimeoutMs);
             return frame;
         } else {
             // If auto-detect is disabled, throw error
