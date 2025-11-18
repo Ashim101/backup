@@ -292,19 +292,22 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 const beforeFiles = new Set(fs.readdirSync(downloadDir));
 
                 const downloadContext = await findSelectorContext(page, sel, step, pageDefaultTimeoutMs);
-                await downloadContext.waitForSelector(sel);
+                await downloadContext.waitForSelector(sel, { visible: true });
                 await downloadContext.click(sel);
                 await page.waitForNetworkIdle({
-                    idleTime: 500,
+                    idleTime: 1000,
                     timeout: waitTime,
                 });
 
                 let newFile: string | undefined;
-                const timeout = Date.now() + 10000; // 10 seconds timeout
+                const timeout = Date.now() + 20000; // 20 seconds timeout
 
                 while (Date.now() < timeout) {
                     const currentFiles = fs.readdirSync(downloadDir);
                     for (const f of currentFiles) {
+                        if (f.endsWith('.crdownload') || f.endsWith('.tmp')) {
+                            continue;
+                        }
                         if (!beforeFiles.has(f)) {
                             newFile = f;
                             break;
