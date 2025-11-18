@@ -79,8 +79,18 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 console.log("Executed script for INPUT action, value:", value);
             }
 
-            await page.type(sel, value);
-            await page.waitForNetworkIdle({ idleTime: 10000 });
+            // Ensure value is a string
+            const inputValue = String(value || "");
+
+            // Clear the input field first, then type the new value
+            // await page.click(sel, { clickCount: 3 }); // Select all text
+            // await page.keyboard.press('Backspace'); // Delete selected text
+
+            if (inputValue) {
+                await page.type(sel, inputValue); // Add small delay between keystrokes
+            }
+
+            await page.waitForNetworkIdle({ idleTime: 1000 });
             break;
 
         case "HOVER":
