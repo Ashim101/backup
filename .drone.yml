@@ -18,7 +18,7 @@ steps:
       github_token:
         from_secret: GITHUB_TOKEN
     commands:
-      - docker compose -f docker-compose.yaml build 
+      - docker compose -f docker-compose.yaml build
       - export DOCKER_API_VERSION=1.41
       - docker login ghcr.io -u $github_username -p $github_token
       - docker compose -f docker-compose.yaml push || true
@@ -33,7 +33,6 @@ volumes:
     host:
       path: /var/run/docker.sock
 
-
 ---
 kind: pipeline
 type: ssh
@@ -47,7 +46,6 @@ server:
   ssh_key:
     from_secret: LEDGER_DEMO_SSHKEY
 
-
 steps:
   - name: Deploy from dev
     environment:
@@ -57,6 +55,7 @@ steps:
         from_secret: GITHUB_TOKEN
     commands:
       - mkdir -p /root/rpa-engine/downloads
+      - cd /root/rpa
       - docker login ghcr.io -u $github_username -p $github_token
       - docker compose -f docker-compose.yaml pull
       - docker compose --project-name rpa-engine-${DRONE_BRANCH} -f docker-compose.yaml up --no-build --force-recreate -d
