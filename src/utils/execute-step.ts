@@ -184,7 +184,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 logger.info("Dialog was handled during wait");
             } else {
                 // No dialog yet, try pressing Enter (might trigger one or work on focused element)
-                // logger.info("No dialog detected, pressing Enter key");
+                logger.info("No dialog detected, pressing Enter key");
                 await page.keyboard.press('Enter');
                 // logger.info("Enter key pressed");
 
