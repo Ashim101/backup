@@ -9,10 +9,15 @@ const loopCofigSchema = z.object({
   to_id: z.string(),
   loop_type_selector: z.string().nullable().optional(),
   loop_type_custom: z.array(z.string()).nullable().optional(),
-  from_step: z.string().optional(),
-  to_step: z.string().optional(),
+  // from_step: z.string().optional(),
+  // to_step: z.string().optional(),
 
 });
+const scrape_config_schema = z.object({
+  ID: z.string().optional(),
+  date_wise_folder: z.boolean().optional(),
+  rename_file_selector: z.string().optional().nullable()
+})
 const navigationStepSchema = z.object({
   ID: z.string(),
   Name: z.string(),
@@ -21,7 +26,7 @@ const navigationStepSchema = z.object({
   step_order: z.number(),
   params: z.record(z.string(), z.any()).optional(),
   selector: z.string(),
-  action: z.enum(["CLICK", "INPUT", "NAVIGATE", "WAIT", "SCROLL", "SCRAPE", "HOVER", "CAPTCHA", "NAVIGATE", "SELECT", "ERROR_HANDLE", "NEW_TAB", "CLOSE_TAB", "LOOP"]),
+  action: z.enum(["CLICK", "INPUT", "NAVIGATE", "WAIT", "SCROLL", "SCRAPE", "HOVER", "CAPTCHA", "NAVIGATE", "SELECT", "ERROR_HANDLE", "NEW_TAB", "CLOSE_TAB", "LOOP", "KEYBOARD_ENTER"]),
   value: z.string(),
   captcha_selector: z.string().nullable().optional(),
   prompt: z.string().nullable().optional(),
@@ -43,6 +48,7 @@ const navigationStepSchema = z.object({
   CreatedAt: z.string().optional(),
   UpdatedAt: z.string().optional(),
   DeletedAt: z.any().nullable().optional(),
+  scrape_config: scrape_config_schema.optional().nullable(),
 });
 
 // Output configuration schema

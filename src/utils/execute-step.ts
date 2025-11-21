@@ -90,7 +90,7 @@ async function findSelectorContext(
 
     // Try main page first
     try {
-        await page.waitForSelector(selector);
+        await page.waitForSelector(selector, { timeout: pageDefaultTimeoutMs });
         return page;
     } catch (error) {
         // If AUTO_DETECT_IFRAME is enabled, search all iframes
@@ -111,7 +111,7 @@ async function findSelectorContext(
 export const getSelector = (step: rpa["navigation"][0], field: SelectorField): string => {
     if (field === "selector") {
         if (step.selector_type === "XPATH") {
-            // XPath should not be modified
+            // XPath should not be modifiedcl
             return step.selector.startsWith("xpath=")
                 ? step.selector
                 : `xpath=${step.selector}`;
@@ -143,6 +143,7 @@ export interface ExecuteStepOptions {
         id: string;
         request_id: string;
         startUrl: string;
+        name: string;
     };
     pageDefaultTimeoutMs: number;
     loopSelector?: string;
@@ -156,12 +157,60 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
     const sel = getSelector(step, "selector");
 
     switch (step.action) {
+
+        case "KEYBOARD_ENTER":
+
+            const enterWaitTime = step.wait_time || 2000;
+
+            // Set up dialog handler to auto-accept any browser alerts/confirms
+            let dialogDetected = false;
+            const dialogHandler = async (dialog: any) => {
+                dialogDetected = true;
+                logger.info("Browser dialog detected and accepting", {
+                    type: dialog.type(),
+                    message: dialog.message()
+                });
+                await dialog.accept();
+                logger.info("Dialog accepted");
+            };
+
+            // Listen for dialogs that may appear during or after wait
+            page.on('dialog', dialogHandler);
+
+            await wait(enterWaitTime);
+
+            // If dialog appeared, it's already handled
+            if (dialogDetected) {
+                logger.info("Dialog was handled during wait");
+            } else {
+                // No dialog yet, try pressing Enter (might trigger one or work on focused element)
+                // logger.info("No dialog detected, pressing Enter key");
+                await page.keyboard.press('Enter');
+                // logger.info("Enter key pressed");
+
+                // Wait a bit for any dialog that might appear after Enter
+                await wait(1000);
+
+                // if (dialogDetected) {
+                //     logger.info("Dialog appeared after Enter press and was handled");
+                // }
+            }
+
+            // Clean up listener
+            page.off('dialog', dialogHandler);
+            break;
+
         case "CLICK":
             await page.waitForNetworkIdle({ idleTime: 500 });
             const clickContext = await findSelectorContext(page, sel, step, pageDefaultTimeoutMs);
             await clickContext.waitForSelector(sel);
+            // logger.info("just before clicking")
             await clickContext.click(sel);
-            await page.waitForNetworkIdle({ idleTime: 500 });
+            // logger.info("Clicked on selector now")
+            // await page.waitForNetworkIdle({ idleTime: 500 });
+            // logger.info("Clicked on selector", { selector: sel });
+            await wait(1000); // Small wait after click
+
 
             break;
 
@@ -272,16 +321,36 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 }
 
             } else if (step.scrape_type === "DOWNLOAD") {
-                const downloadDir = path.resolve(
+                const baseDownloadDir = path.resolve(
                     process.env.DOWNLOAD_PATH || "./app/downloads"
                 );
+
+                // Determine download directory based on scrape_config and data.name
+                let downloadDir = baseDownloadDir;
+
+                // If data.name exists, create a subfolder for it
+                if (data.name) {
+                    downloadDir = path.join(baseDownloadDir, data.name);
+                }
+
+                const dateWiseFolder = step.scrape_config?.date_wise_folder ?? true; // Default to true for backward compatibility
+
+                if (dateWiseFolder) {
+                    // Create date-based folder (yyyy-mm-dd)
+                    const now = new Date();
+                    const dateFolder = now.toISOString().split('T')[0]; // "2025-11-21"
+                    downloadDir = path.join(downloadDir, dateFolder);
+                }
+
                 const waitTime = parseInt(
                     step.wait_time?.toString() ||
                     String(pageDefaultTimeoutMs)
                 );
 
+                // Create download folder if it doesn't exist
                 if (!fs.existsSync(downloadDir)) {
                     fs.mkdirSync(downloadDir, { recursive: true });
+                    logger.info("Created download folder", { downloadDir, dateWiseFolder });
                 }
 
                 const cdp = await page.createCDPSession();
@@ -301,7 +370,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 });
 
                 let newFile: string | undefined;
-                const timeout = Date.now() + 20000; // 20 seconds timeout
+                const timeout = Date.now() + waitTime; // Use same timeout as network wait
 
                 while (Date.now() < timeout) {
                     const currentFiles = fs.readdirSync(downloadDir);
@@ -315,26 +384,81 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                         }
                     }
 
-                    if (newFile) break;
+                    if (newFile) {
+                        break; // Exit loop immediately when file is found
+                    }
                     await wait(500);
                 }
 
                 if (!newFile) {
                     throw new Error("No new file detected in download folder");
+
                 }
 
-                await wait(3000);
+                // Rename the file after detection loop completes
+                const ext = path.extname(newFile);
+                let newFileName: string;
 
-                const downloadedFilePath = path.join(downloadDir, newFile);
-                const remoteDirectory = step.output_directory || '/rpa';
-                const now = new Date();
-                const dateNow = now.toISOString()           // "2025-11-11T14:45:30.123Z"
-                    .replace(/:/g, "-")                     // Replace ":" with "-" => "2025-11-11T14-45-30.123Z"
-                    .replace(/\..+/, ""); const ext = path.extname(newFile); // ".pdf"
-                const baseName = path.basename(newFile, ext).replace(/ /g, "_");; // "abc"
-                const remoteFilePath = `${remoteDirectory}/${baseName}_${dateNow}${ext}`;
+                // Check if rename selector is provided in scrape_config
+                if (step.scrape_config?.rename_file_selector) {
+                    try {
+                        const renameCode = step.scrape_config.rename_file_selector;
+                        logger.info("Executing filename extraction code", { code: renameCode });
 
-                await uploadFileToSFTP(downloadedFilePath, remoteFilePath);
+                        // Execute the code with page context available
+                        // The code should be a valid expression that returns a string
+
+                        const asyncFunction = new Function('page', `return (async () => {${renameCode}})();`);
+
+                        const extractedText = await asyncFunction(page);
+                        // Clean the extracted text for use as filename
+                        const cleanedName = String(extractedText).trim().replace(/[^\w\s-]/g, '').replace(/\s+/g, '_');
+                        newFileName = `${cleanedName}${ext}`;
+
+                        logger.info("Extracted filename", {
+                            extractedText,
+                            cleanedName
+                        });
+                    } catch (err: any) {
+                        logger.warn("Failed to execute rename script, using default naming", {
+                            error: err?.message
+                        });
+                        // Fallback to timestamp-based naming
+                        const timestamp = new Date();
+                        const dateNow = timestamp.toISOString()
+                            .replace(/:/g, "-")
+                            .replace(/\..+/, "");
+                        const baseName = path.basename(newFile, ext).replace(/ /g, "_");
+                        newFileName = `${baseName}_${dateNow}${ext}`;
+                    }
+                } else {
+                    // Default timestamp-based naming
+                    const timestamp = new Date();
+                    const dateNow = timestamp.toISOString()
+                        .replace(/:/g, "-")
+                        .replace(/\..+/, "");
+                    const baseName = path.basename(newFile, ext).replace(/ /g, "_");
+                    newFileName = `${baseName}_${dateNow}${ext}`;
+                }
+
+                const oldFilePath = path.join(downloadDir, newFile);
+                const newFilePath = path.join(downloadDir, newFileName);
+
+                // Rename the file once
+                fs.renameSync(oldFilePath, newFilePath);
+
+                logger.info("File downloaded and renamed", {
+                    oldName: newFile,
+                    newName: newFileName,
+                    downloadDir
+                });
+
+
+
+                // Optional: Upload to SFTP if needed
+                // const remoteDirectory = step.output_directory || '/rpa';
+                // const remoteFilePath = `${remoteDirectory}/${newFileName}`;
+                // await uploadFileToSFTP(newFilePath, remoteFilePath);
 
             } else if (step.scrape_type === "SCREENSHOT") {
                 const screenshotDir =

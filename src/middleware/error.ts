@@ -36,8 +36,15 @@ const Error = (err: any, req: Request, res: Response, next: NextFunction) => {
     statusCode = 400;
     message = "Validation error: " + err.issues.map(issue => issue.message).join(", ");
 
-
-
+    // Log detailed validation errors with field paths
+    logger.error("Validation error details:", {
+      issues: err.issues.map(issue => ({
+        path: issue.path.join('.'),
+        message: issue.message,
+        code: issue.code,
+        received: (issue as any).received
+      }))
+    });
   }
 
   console.log("fromm error handler ")

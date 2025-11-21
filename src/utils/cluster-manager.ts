@@ -98,7 +98,7 @@ async function handleLoopStep(
                 }
                 // Handle CLOSE_TAB within loop
                 else if (subStep.action === "CLOSE_TAB") {
-                    await wait(10000)
+                    // await wait(10000)
                     await loopCurrentPage.close();
                     loopPageStack.pop();
                     if (loopPageStack.length > 0) {
@@ -123,6 +123,7 @@ async function handleLoopStep(
                                 id: data.id,
                                 request_id: data.request_id,
                                 startUrl: data.startUrl,
+                                name: data.name
                             },
                             pageDefaultTimeoutMs,
                         });
@@ -134,6 +135,7 @@ async function handleLoopStep(
                                 id: data.id,
                                 request_id: data.request_id,
                                 startUrl: data.startUrl,
+                                name: data.name
                             },
                             pageDefaultTimeoutMs,
                         });
@@ -175,7 +177,7 @@ async function handleLoopStep(
                     // For first step, use indexed selector
                     // const actualSelector = j === 0 ? `${selector}:nth-of-type(${i + 1})` : sel;
                     const actualSelector = sel;
-                    await loopCurrentPage.waitForSelector(actualSelector);
+                    await loopCurrentPage.waitForSelector(actualSelector, { timeout: pageDefaultTimeoutMs });
 
                     const newPagePromise = new Promise<Page>((resolve) =>
                         loopCurrentPage.browser().once('targetcreated', async target => {
@@ -189,6 +191,7 @@ async function handleLoopStep(
                     loopPageStack.push(newPage);
                     loopCurrentPage = newPage;
                     await loopCurrentPage.bringToFront();
+                    await wait(1000); // Small wait after tab switch
 
                     logger.info("NEW_TAB in loop: Switched to new tab", {
                         request_id: data.request_id,
@@ -203,6 +206,7 @@ async function handleLoopStep(
                     if (loopPageStack.length > 0) {
                         loopCurrentPage = loopPageStack[loopPageStack.length - 1];
                         await loopCurrentPage.bringToFront();
+                        await wait(1000); // Small wait after tab switch
                         logger.info("CLOSE_TAB in loop: Returned to previous tab", {
                             request_id: data.request_id,
                             step_name: subStep.Name,
@@ -223,6 +227,7 @@ async function handleLoopStep(
                                 id: data.id,
                                 request_id: data.request_id,
                                 startUrl: data.startUrl,
+                                name: data.name
                             },
                             pageDefaultTimeoutMs,
                         });
@@ -234,6 +239,7 @@ async function handleLoopStep(
                                 id: data.id,
                                 request_id: data.request_id,
                                 startUrl: data.startUrl,
+                                name: data.name
                             },
                             pageDefaultTimeoutMs,
                         });
@@ -268,12 +274,14 @@ export async function initialize<T>(): Promise<void> {
     const PAGE_DEFAULT_TIMEOUT_MS = parseInt(
         process.env.PAGE_DEFAULT_TIMEOUT_MS || "60000"
     ); // Default 2 minutes
+    const PROTOCOL_TIMEOUT_MS = parseInt(process.env.PROTOCOL_TIMEOUT_MS || "300000"); // Default 5 minutes
     const RETRY_DELAY_MS = parseInt(process.env.RETRY_DELAY_MS || "10000"); // Default 10 seconds
     const RETRY_LIMIT = parseInt(process.env.RETRY_LIMIT || "2"); // Default 2 retries
     logger.info("Cluster configuration", {
         maxConcurrency: process.env.CLUSTER_MAX_CONCURRENCY,
         taskTimeoutMs: TASK_TIMEOUT,
         pageDefaultTimeoutMs: PAGE_DEFAULT_TIMEOUT_MS,
+        protocolTimeoutMs: PROTOCOL_TIMEOUT_MS,
         retryDelayMs: RETRY_DELAY_MS,
         retryLimit: RETRY_LIMIT,
     });
@@ -287,11 +295,15 @@ export async function initialize<T>(): Promise<void> {
             puppeteerOptions: {
                 headless: true,
                 executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome",
+                ignoreHTTPSErrors: true, // Bypass SSL certificate errors
+                protocolTimeout: PROTOCOL_TIMEOUT_MS, // Increase protocol timeout
                 args: [
                     "--no-sandbox",
                     "--disable-setuid-sandbox",
                     "--disable-gpu",
                     "--disable-dev-shm-usage",
+                    "--ignore-certificate-errors", // Ignore SSL certificate errors
+                    "--ignore-certificate-errors-spki-list",
                     // Stealth mode arguments to avoid detection
                     "--disable-blink-features=AutomationControlled",
                     "--disable-features=IsolateOrigins,site-per-process",
@@ -350,6 +362,8 @@ export async function initialize<T>(): Promise<void> {
                                 })
                             );
 
+
+
                             // Ctrl+Click to open in new tab
                             await currentPage.click(sel, { button: 'middle' });
 
@@ -393,6 +407,8 @@ export async function initialize<T>(): Promise<void> {
                                     id: data.id,
                                     request_id: data.request_id,
                                     startUrl: data.startUrl,
+                                    name: data.name
+
                                 },
                                 pageDefaultTimeoutMs: PAGE_DEFAULT_TIMEOUT_MS,
                             });
@@ -480,7 +496,7 @@ export async function initialize<T>(): Promise<void> {
 
                 }
 
-                // await wait(5000);
+                await wait(5000);
             }
         );
 
