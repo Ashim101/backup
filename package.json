@@ -18,6 +18,7 @@
     "@google/generative-ai": "^0.24.1",
     "basic-ftp": "^5.0.5",
     "cors": "^2.8.5",
+    "dayjs": "^1.11.19",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "npm": "^11.6.2",
