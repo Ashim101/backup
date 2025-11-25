@@ -1,4 +1,4 @@
-import { rpa } from "../dto/execute-rpa-dto";
+import { rpa, RpaParams } from "../dto/execute-rpa-dto";
 import { initialize, queue, idle } from "../utils/cluster-manager";
 
 interface RpaTaskData {
@@ -20,13 +20,14 @@ export type ExecuteRpaProps = {
     id: string;
     request_id: string;
     name: string;
+    rpa_params?: RpaParams[];
 };
-const executionInstance = async ({ flows, id, name, navigationSteps, request_id, startUrl }: ExecuteRpaProps): Promise<void> => {
+const executionInstance = async ({ flows, id, name, navigationSteps, request_id, startUrl, rpa_params }: ExecuteRpaProps): Promise<void> => {
     // Initialize cluster (only happens once due to lock in cluster-manager)
     await initialize<RpaTaskData>();
 
     // Queue the task
-    await queue({ id, startUrl, navigationSteps, flows, request_id, name });
+    await queue({ id, startUrl, navigationSteps, flows, request_id, name, rpa_params });
 
     // Wait for completion
     await idle();

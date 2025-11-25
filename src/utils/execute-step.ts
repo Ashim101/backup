@@ -5,7 +5,7 @@ import XLSX from "xlsx";
 import logger from "./logger";
 import { solveCaptcha } from "./gemini";
 import { wait } from "./wait-function";
-import { uploadFileToSFTP } from "./ftp-client";
+import { uploadFileToSFTP, uploadFolderToSFTP } from "./ftp-client";
 import { LOOP_CONFIG, rpa } from "../dto/execute-rpa-dto";
 
 type SelectorField = "selector" | "wait_for" | "captcha_selector";
@@ -41,7 +41,7 @@ async function getIframeBySelector(
 /**
  * Search for selector in all iframes
  */
-async function findSelectorInFrames(
+export async function findSelectorInFrames(
     page: Page,
     selector: string,
     timeout: number
@@ -72,7 +72,7 @@ async function findSelectorInFrames(
  * Returns the frame/page context where the selector was found
  * Note: Frames don't have setDefaultTimeout(), so timeout must be passed to each operation
  */
-async function findSelectorContext(
+export async function findSelectorContext(
     page: Page,
     selector: string,
     step: rpa["navigation"][0],
@@ -209,7 +209,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
             // logger.info("Clicked on selector now")
             // await page.waitForNetworkIdle({ idleTime: 500 });
             // logger.info("Clicked on selector", { selector: sel });
-            await wait(1000); // Small wait after click
+            // await wait(1000); // Small wait after click
 
 
             break;
@@ -217,7 +217,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
         case "INPUT":
             await page.waitForNetworkIdle({ idleTime: 500 });
             const inputContext = await findSelectorContext(page, sel, step, pageDefaultTimeoutMs);
-            await inputContext.waitForSelector(sel);
+            // await inputContext.waitForSelector(sel);
             const script = step.script;
 
             let value = step.value
@@ -237,7 +237,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 await inputContext.type(sel, inputValue); // Add small delay between keystrokes
             }
 
-            await page.waitForNetworkIdle({ idleTime: 1000 });
+            // await page.waitForNetworkIdle({ idleTime: 1000 });
             break;
 
         case "HOVER":
@@ -325,7 +325,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                     process.env.DOWNLOAD_PATH || "./app/downloads"
                 );
 
-                // Determine download directory based on scrape_config and data.name
+                // Download directory: /downloads/nameofrpa (no date subfolder locally)
                 let downloadDir = baseDownloadDir;
 
                 // If data.name exists, create a subfolder for it
@@ -333,14 +333,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                     downloadDir = path.join(baseDownloadDir, data.name);
                 }
 
-                const dateWiseFolder = step.scrape_config?.date_wise_folder ?? true; // Default to true for backward compatibility
-
-                if (dateWiseFolder) {
-                    // Create date-based folder (yyyy-mm-dd)
-                    const now = new Date();
-                    const dateFolder = now.toISOString().split('T')[0]; // "2025-11-21"
-                    downloadDir = path.join(downloadDir, dateFolder);
-                }
+                // const dateWiseFolder = step.scrape_config?.date_wise_folder ?? true; // Default to true for backward compatibility
 
                 const waitTime = parseInt(
                     step.wait_time?.toString() ||
@@ -350,7 +343,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 // Create download folder if it doesn't exist
                 if (!fs.existsSync(downloadDir)) {
                     fs.mkdirSync(downloadDir, { recursive: true });
-                    logger.info("Created download folder", { downloadDir, dateWiseFolder });
+                    // logger.info("Created download folder", { downloadDir, dateWiseFolder });
                 }
 
                 const cdp = await page.createCDPSession();
@@ -447,18 +440,11 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 // Rename the file once
                 fs.renameSync(oldFilePath, newFilePath);
 
-                logger.info("File downloaded and renamed", {
-                    oldName: newFile,
-                    newName: newFileName,
-                    downloadDir
-                });
-
-
-
-                // Optional: Upload to SFTP if needed
-                // const remoteDirectory = step.output_directory || '/rpa';
-                // const remoteFilePath = `${remoteDirectory}/${newFileName}`;
-                // await uploadFileToSFTP(newFilePath, remoteFilePath);
+                // logger.info("File downloaded and renamed", {
+                //     oldName: newFile,
+                //     newName: newFileName,
+                //     downloadDir
+                // });
 
             } else if (step.scrape_type === "SCREENSHOT") {
                 const screenshotDir =
@@ -542,6 +528,53 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
             await delay(10000);
             break;
 
+        case "SFTP_UPLOAD":
+            // Upload all files from download folder to SFTP
+            const uploadBaseDir = path.resolve(
+                process.env.DOWNLOAD_PATH || "./app/downloads"
+            );
+
+            // Get folder path: /downloads/nameofrpa
+            let uploadFolderPath = uploadBaseDir;
+            if (data.name) {
+                uploadFolderPath = path.join(uploadBaseDir, data.name);
+            }
+
+            // Check if folder exists
+            if (!fs.existsSync(uploadFolderPath)) {
+                logger.warn("Upload folder does not exist", {
+                    request_id: data.request_id,
+                    folder: uploadFolderPath
+                });
+                break;
+            }
+
+            // Get remote directory and date-wise folder setting
+            const remoteBaseDir = step.output_directory || 'rpa';
+            const uploadDateWise = step.scrape_config?.date_wise_folder ?? true;
+
+            // Build remote path: outputdirectory/nameofrpa
+            let remoteUploadDir = remoteBaseDir;
+            if (data.name) {
+                remoteUploadDir = `${remoteBaseDir}/${data.name}`;
+            }
+
+            logger.info("Starting SFTP folder upload", {
+                request_id: data.request_id,
+                localFolder: uploadFolderPath,
+                remoteBaseDir: remoteUploadDir,
+                dateWiseFolder: uploadDateWise
+            });
+
+            // Upload entire folder
+            await uploadFolderToSFTP(uploadFolderPath, remoteUploadDir, uploadDateWise);
+
+            logger.info("SFTP folder upload completed", {
+                request_id: data.request_id,
+                folder: uploadFolderPath
+            });
+            break;
+
         case "NEW_TAB":
         case "CLOSE_TAB":
             // NEW_TAB and CLOSE_TAB are handled at cluster-manager level
@@ -571,4 +604,49 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
         selector_type: step.selector_type,
         selector: step.selector,
     });
+}
+
+/**
+ * Handle opening a new tab
+ */
+export async function handleNewTab(
+    page: Page,
+    selector: string,
+    pageDefaultTimeoutMs: number
+): Promise<Page> {
+    await page.waitForSelector(selector, { timeout: pageDefaultTimeoutMs });
+
+    const newPagePromise = new Promise<Page>((resolve) =>
+        page.browser().once('targetcreated', async target => {
+            const newPage = await target.page();
+            if (newPage) resolve(newPage);
+        })
+    );
+
+    await page.click(selector, { button: 'middle' });
+    const newPage = await newPagePromise;
+    await newPage.bringToFront();
+    await wait(1000); // Small wait after tab switch
+
+    return newPage;
+}
+
+/**
+ * Handle closing the current tab and returning to the previous one
+ */
+export async function handleCloseTab(
+    currentPage: Page,
+    pageStack: Page[]
+): Promise<Page | null> {
+    await currentPage.close();
+    pageStack.pop();
+
+    if (pageStack.length > 0) {
+        const previousPage = pageStack[pageStack.length - 1];
+        await previousPage.bringToFront();
+        await wait(1000); // Small wait after tab switch
+        return previousPage;
+    }
+
+    return null;
 }

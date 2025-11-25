@@ -4,11 +4,22 @@ import z from "zod";
 
 const loopCofigSchema = z.object({
   ID: z.string().optional(),
-  loop_type: z.enum(["CUSTOM", "SELECTOR"]),
+  loop_type: z.enum(["CUSTOM", "SELECTOR", "DATE_RANGE", "EXPRESSION"]),
   from_id: z.string(),
   to_id: z.string(),
   loop_type_selector: z.string().nullable().optional(),
   loop_type_custom: z.array(z.string()).nullable().optional(),
+  loop_type_date_range: z.object({
+    startDate: z.string(), // ISO date or "today", "today-30d"
+    endDate: z.string(),   // ISO date or "today"
+    increment: z.number().default(1),
+    incrementUnit: z.enum(["days", "months", "years"]).default("days"),
+    format: z.string().default("YYYY-MM-DD"), // Output format for the loop value
+    fromDateSelector: z.string().optional(), // Selector for "From Date" input
+    toDateSelector: z.string().optional()    // Selector for "To Date" input
+  }).nullable().optional(),
+  loop_expression: z.string().nullable().optional(),
+
   // from_step: z.string().optional(),
   // to_step: z.string().optional(),
 
@@ -26,7 +37,7 @@ const navigationStepSchema = z.object({
   step_order: z.number(),
   params: z.record(z.string(), z.any()).optional(),
   selector: z.string(),
-  action: z.enum(["CLICK", "INPUT", "NAVIGATE", "WAIT", "SCROLL", "SCRAPE", "HOVER", "CAPTCHA", "NAVIGATE", "SELECT", "ERROR_HANDLE", "NEW_TAB", "CLOSE_TAB", "LOOP", "KEYBOARD_ENTER"]),
+  action: z.enum(["CLICK", "INPUT", "NAVIGATE", "WAIT", "SCROLL", "SCRAPE", "HOVER", "CAPTCHA", "NAVIGATE", "SELECT", "ERROR_HANDLE", "NEW_TAB", "CLOSE_TAB", "LOOP", "KEYBOARD_ENTER", "SFTP_UPLOAD"]),
   value: z.string(),
   captcha_selector: z.string().nullable().optional(),
   prompt: z.string().nullable().optional(),
@@ -90,13 +101,28 @@ const rpaSchema = z.object({
 
 });
 
+// RPA params schema
+const rpaParamsSchema = z.object({
+  ID: z.string().optional(),
+  CreatedAt: z.string().optional(),
+  UpdatedAt: z.string().optional(),
+  DeletedAt: z.any().nullable().optional(),
+  rpa_id: z.string(),
+  name: z.string().min(1, "Param name cannot be empty"),
+  slug: z.string().min(1, "Param slug cannot be empty"),
+  selector: z.string().min(1, "Param selector cannot be empty"),
+  formatting: z.string().nullable().optional(),
+});
+
 const executeRpaSchema = z.object({
   rpa: rpaSchema.describe("RPA configuration object"),
   request_id: z.uuid().optional().describe("Auto-generated unique request ID"),
+  rpa_params: z.array(rpaParamsSchema).optional().describe("Optional RPA parameters array"),
 }).describe("Execute RPA request payload");
 
 // Type exports using z.infer
 export type ExecuteRpaDto = z.infer<typeof executeRpaSchema>;
+export type RpaParams = z.infer<typeof rpaParamsSchema>;
 
 export type rpa = z.infer<typeof rpaSchema>;
 export type LOOP_CONFIG = z.infer<typeof loopCofigSchema>
@@ -104,6 +130,7 @@ export type LOOP_CONFIG = z.infer<typeof loopCofigSchema>
 export {
   executeRpaSchema,
   rpaSchema,
+  rpaParamsSchema,
   navigationStepSchema,
   outputConfigSchema,
   flowSchema,
