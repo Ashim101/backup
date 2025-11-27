@@ -26,7 +26,7 @@ const loopCofigSchema = z.object({
 });
 const scrape_config_schema = z.object({
   ID: z.string().optional(),
-  date_wise_folder: z.boolean().optional(),
+  // date_wise_folder: z.boolean().optional(),
   rename_file_selector: z.string().optional().nullable()
 })
 

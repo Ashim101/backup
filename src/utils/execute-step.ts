@@ -639,7 +639,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
 
             // Get remote directory and date-wise folder setting
             const remoteBaseDir = step.output_directory || 'rpa';
-            const uploadDateWise = step.scrape_config?.date_wise_folder ?? true;
+            const uploadDateWise = step.date_wise_folder;
 
             // Build remote path: outputdirectory/nameofrpa
             let remoteUploadDir = remoteBaseDir;
