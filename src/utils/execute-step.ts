@@ -6,7 +6,7 @@ import logger from "./logger";
 import { solveCaptcha } from "./gemini";
 import { wait } from "./wait-function";
 import { uploadFileToSFTP, uploadFolderToSFTP } from "./ftp-client";
-import { LOOP_CONFIG, rpa } from "../dto/execute-rpa-dto";
+import { LOOP_CONFIG, newRpa } from "../dto/execute-rpa-dto";
 
 type SelectorField = "selector" | "wait_for" | "captcha_selector";
 
@@ -49,6 +49,7 @@ export async function findSelectorInFrames(
     logger.info("Searching for selector in all iframes...", { selector });
 
     const frames = page.frames();
+
     for (const frame of frames) {
         if (frame === page.mainFrame()) continue; // Skip main frame
 
@@ -75,7 +76,7 @@ export async function findSelectorInFrames(
 export async function findSelectorContext(
     page: Page,
     selector: string,
-    step: rpa["navigation"][0],
+    step: newRpa["navigation"][0],
     pageDefaultTimeoutMs: number
 ): Promise<Page | Frame> {
     // Check if explicit iframe selector is provided (always XPATH)
@@ -108,7 +109,7 @@ export async function findSelectorContext(
 /**
  * Get the properly formatted selector based on selector type
  */
-export const getSelector = (step: rpa["navigation"][0], field: SelectorField): string => {
+export const getSelector = (step: newRpa["navigation"][0], field: SelectorField): string => {
     if (field === "selector") {
         if (step.selector_type === "XPATH") {
             // XPath should not be modifiedcl
@@ -138,7 +139,7 @@ export const getSelector = (step: rpa["navigation"][0], field: SelectorField): s
 export interface ExecuteStepOptions {
 
     page: Page;
-    step: rpa["navigation"][0];
+    step: newRpa["navigation"][0];
     data: {
         id: string;
         request_id: string;
@@ -170,10 +171,16 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                     type: dialog.type(),
                     message: dialog.message()
                 });
-                await dialog.accept();
-                logger.info("Dialog accepted");
+                try {
+                    await dialog.accept();
+                    logger.info("Dialog accepted");
+                } catch (err: any) {
+                    logger.warn("Dialog already handled", { error: err?.message });
+                }
             };
 
+            // Remove any existing dialog handlers first to prevent duplicates
+            page.removeAllListeners('dialog');
             // Listen for dialogs that may appear during or after wait
             page.on('dialog', dialogHandler);
 
@@ -204,14 +211,44 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
             await page.waitForNetworkIdle({ idleTime: 500 });
             const clickContext = await findSelectorContext(page, sel, step, pageDefaultTimeoutMs);
             await clickContext.waitForSelector(sel);
-            // logger.info("just before clicking")
-            await clickContext.click(sel);
-            // logger.info("Clicked on selector now")
-            // await page.waitForNetworkIdle({ idleTime: 500 });
-            // logger.info("Clicked on selector", { selector: sel });
-            // await wait(1000); // Small wait after click
 
+            // Set up dialog handler for any alerts after click
+            let clickDialogAppeared = false;
+            const clickDialogHandler = async (dialog: any) => {
+                clickDialogAppeared = true;
+                logger.info("Dialog detected after click", {
+                    type: dialog.type(),
+                    message: dialog.message(),
+                    request_id: data.request_id,
+                    step_name: step.name
+                });
+                try {
+                    await dialog.accept();
+                    logger.info("Dialog accepted after click", {
+                        request_id: data.request_id
+                    });
+                } catch (err: any) {
+                    logger.warn("Dialog already handled", { error: err?.message });
+                }
+            };
 
+            // Remove any existing dialog handlers first to prevent duplicates
+            page.removeAllListeners('dialog');
+            page.once('dialog', clickDialogHandler);
+
+            try {
+                await clickContext.click(sel);
+
+                // Wait for any navigation/page changes after click
+                try {
+                    await page.waitForNetworkIdle({ idleTime: 1000, timeout: 3000 });
+                } catch {
+                    // Ignore timeout - page might not have network activity
+                }
+            } finally {
+                // Clean up dialog listener
+                page.off('dialog', clickDialogHandler);
+            }
             break;
 
         case "INPUT":
@@ -254,20 +291,20 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
 
         case "WAIT":
             await new Promise((r) =>
-                setTimeout(r, parseInt(step.value) || 1000)
+                setTimeout(r, parseInt(step.value || "1000") || 1000)
             );
             break;
 
         case "SELECT":
             const selectContext = await findSelectorContext(page, sel, step, pageDefaultTimeoutMs);
             await selectContext.waitForSelector(sel);
-            await selectContext.select(sel, step.value);
+            await selectContext.select(sel, step.value || "");
             break;
         // case "LOOP":
         //     // LOOP is handled at cluster-manager level, not here
         //     logger.warn("LOOP action encountered in executeStep - should be handled at cluster level", {
         //         request_id: data.request_id,
-        //         step_name: step.Name
+        //         step_name: step.name
         //     });
         //     break;
 
@@ -355,90 +392,141 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 const beforeFiles = new Set(fs.readdirSync(downloadDir));
 
                 const downloadContext = await findSelectorContext(page, sel, step, pageDefaultTimeoutMs);
-                await downloadContext.waitForSelector(sel, { visible: true });
-                await downloadContext.click(sel);
-                await page.waitForNetworkIdle({
-                    idleTime: 1000,
-                    timeout: waitTime,
-                });
+                await downloadContext.waitForSelector(sel, { visible: true, timeout: pageDefaultTimeoutMs });
 
-                let newFile: string | undefined;
-                const timeout = Date.now() + waitTime; // Use same timeout as network wait
-
-                while (Date.now() < timeout) {
-                    const currentFiles = fs.readdirSync(downloadDir);
-                    for (const f of currentFiles) {
-                        if (f.endsWith('.crdownload') || f.endsWith('.tmp')) {
-                            continue;
-                        }
-                        if (!beforeFiles.has(f)) {
-                            newFile = f;
-                            break;
-                        }
-                    }
-
-                    if (newFile) {
-                        break; // Exit loop immediately when file is found
-                    }
-                    await wait(500);
-                }
-
-                if (!newFile) {
-                    throw new Error("No new file detected in download folder");
-
-                }
-
-                // Rename the file after detection loop completes
-                const ext = path.extname(newFile);
-                let newFileName: string;
-
-                // Check if rename selector is provided in scrape_config
-                if (step.scrape_config?.rename_file_selector) {
+                // Set up dialog handler for "No records found" alerts
+                let dialogAppeared = false;
+                const downloadDialogHandler = async (dialog: any) => {
+                    dialogAppeared = true;
+                    logger.info("Dialog detected during download", {
+                        type: dialog.type(),
+                        message: dialog.message(),
+                        request_id: data.request_id
+                    });
                     try {
-                        const renameCode = step.scrape_config.rename_file_selector;
-                        logger.info("Executing filename extraction code", { code: renameCode });
-
-                        // Execute the code with page context available
-                        // The code should be a valid expression that returns a string
-
-                        const asyncFunction = new Function('page', `return (async () => {${renameCode}})();`);
-
-                        const extractedText = await asyncFunction(page);
-                        // Clean the extracted text for use as filename
-                        const cleanedName = String(extractedText).trim().replace(/[^\w\s-]/g, '').replace(/\s+/g, '_');
-                        newFileName = `${cleanedName}${ext}`;
-
-                        logger.info("Extracted filename", {
-                            extractedText,
-                            cleanedName
+                        await dialog.accept();
+                        logger.info("Dialog accepted - no records to download", {
+                            request_id: data.request_id
                         });
                     } catch (err: any) {
-                        logger.warn("Failed to execute rename script, using default naming", {
-                            error: err?.message
-                        });
-                        // Fallback to timestamp-based naming
-                        const timestamp = new Date();
-                        const dateNow = timestamp.toISOString()
-                            .replace(/:/g, "-")
-                            .replace(/\..+/, "");
-                        const baseName = path.basename(newFile, ext).replace(/ /g, "_");
-                        newFileName = `${baseName}_${dateNow}${ext}`;
+                        logger.warn("Dialog already handled", { error: err?.message });
                     }
-                } else {
-                    // Default timestamp-based naming
-                    const timestamp = new Date();
-                    const dateNow = timestamp.toISOString()
-                        .replace(/:/g, "-")
-                        .replace(/\..+/, "");
-                    const baseName = path.basename(newFile, ext).replace(/ /g, "_");
-                    newFileName = `${baseName}_${dateNow}${ext}`;
+                };
+
+                // Remove any existing dialog handlers first to prevent duplicates
+                page.removeAllListeners('dialog');
+                page.once('dialog', downloadDialogHandler);
+
+                try {
+                    await downloadContext.click(sel);
+                    await page.waitForNetworkIdle({
+                        idleTime: 1000,
+                        timeout: waitTime,
+                    });
+
+                    // Wait a bit to see if dialog appears
+                    // await wait(1500);
+
+                    // If dialog appeared, skip the rest of file handling
+                    if (dialogAppeared) {
+                        logger.info("Skipping file handling - no records found", {
+                            request_id: data.request_id
+                        });
+                        break;
+                    }
+                    else {
+
+                        let newFile: string | undefined;
+                        const timeout = Date.now() + waitTime; // Use same timeout as network wait
+                        const shortTimeout = Date.now() + 5000; // Initial 5-second check
+
+                        // First, do a quick 5-second check
+                        while (Date.now() < shortTimeout) {
+                            const currentFiles = fs.readdirSync(downloadDir);
+                            for (const f of currentFiles) {
+                                if (f.endsWith('.crdownload') || f.endsWith('.tmp')) {
+                                    continue;
+                                }
+                                if (!beforeFiles.has(f)) {
+                                    newFile = f;
+                                    break;
+                                }
+                            }
+
+                            if (newFile) {
+                                break; // Exit loop immediately when file is found
+                            }
+                            await wait(500);
+                        }
+
+                        // If no file found in 5 seconds, likely no data - skip gracefully
+                        if (!newFile) {
+                            logger.info("No file detected after 5 seconds - likely no records to download", {
+                                request_id: data.request_id
+                            });
+                            break; // Skip file handling and continue to next step
+                        }
+
+                        // Rename the file after detection loop completes
+                        const ext = path.extname(newFile);
+                        let newFileName: string;
+
+                        // Check if rename selector is provided in scrape_config
+                        if (step.scrape_config?.rename_file_selector) {
+                            try {
+                                const renameCode = step.scrape_config.rename_file_selector;
+                                logger.info("Executing filename extraction code", { code: renameCode });
+
+                                // Execute the code with page context available
+                                // The code should be a valid expression that returns a string
+
+                                const asyncFunction = new Function('page', `return (async () => {${renameCode}})();`);
+
+                                const extractedText = await asyncFunction(page);
+                                // Clean the extracted text for use as filename
+                                const cleanedName = String(extractedText).trim().replace(/[^\w\s-]/g, '').replace(/\s+/g, '_');
+                                newFileName = `${cleanedName}${ext}`;
+
+                                logger.info("Extracted filename", {
+                                    extractedText,
+                                    cleanedName
+                                });
+                            } catch (err: any) {
+                                logger.warn("Failed to execute rename script, using default naming", {
+                                    error: err?.message
+                                });
+                                // Fallback to timestamp-based naming
+                                const timestamp = new Date();
+                                const dateNow = timestamp.toISOString()
+                                    .replace(/:/g, "-")
+                                    .replace(/\..+/, "");
+                                const baseName = path.basename(newFile, ext).replace(/ /g, "_");
+                                newFileName = `${baseName}_${dateNow}${ext}`;
+                            }
+                        } else {
+                            // Default timestamp-based naming
+                            const timestamp = new Date();
+                            const dateNow = timestamp.toISOString()
+                                .replace(/:/g, "-")
+                                .replace(/\..+/, "");
+                            const baseName = path.basename(newFile, ext).replace(/ /g, "_");
+                            newFileName = `${baseName}_${dateNow}${ext}`;
+                        }
+
+                        const oldFilePath = path.join(downloadDir, newFile);
+                        const newFilePath = path.join(downloadDir, newFileName);
+
+                        // Rename the file once
+                        fs.renameSync(oldFilePath, newFilePath);
+                    }
+
+                    // No dialog, proceed with download
+
+                } finally {
+                    // Clean up dialog listener
+                    page.off('dialog', downloadDialogHandler);
                 }
 
-                const oldFilePath = path.join(downloadDir, newFile);
-                const newFilePath = path.join(downloadDir, newFileName);
-
-                // Rename the file once
-                fs.renameSync(oldFilePath, newFilePath);
 
                 // logger.info("File downloaded and renamed", {
                 //     oldName: newFile,
@@ -581,7 +669,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
             logger.info("Tab action handled at cluster level", {
                 request_id: data.request_id,
                 action: step.action,
-                step_name: step.Name
+                step_name: step.name
             });
             break;
 
@@ -590,7 +678,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 request_id: data.request_id,
                 rpa_id: data.id,
                 action: step.action,
-                step_name: step.Name,
+                step_name: step.name,
             });
             break;
     }
@@ -599,7 +687,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
     logger.info("Step completed", {
         request_id: data.request_id,
         rpa_id: data.id,
-        step_name: step.Name,
+        step_name: step.name,
         action: step.action,
         selector_type: step.selector_type,
         selector: step.selector,

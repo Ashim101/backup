@@ -2,7 +2,7 @@ import { Page } from "puppeteer-core";
 import logger from "../utils/logger";
 import { ExecuteRpaProps, getSubFlowSteps } from "./execution-instance";
 import { executeStep, getSelector, handleNewTab, handleCloseTab } from "../utils/execute-step";
-import { rpa } from "../dto/execute-rpa-dto";
+import { newRpa } from "../dto/execute-rpa-dto";
 import { wait } from "../utils/wait-function";
 import { getLoopProgress, updateLoopProgress } from "./execution-progress";
 import dayjs from "dayjs";
@@ -10,7 +10,7 @@ import { evaluateExpression } from "../utils/expression-evaluator";
 
 export async function executeLoop(
     page: Page,
-    step: rpa["navigation"][0],
+    step: newRpa["navigation"][0],
     data: ExecuteRpaProps,
     pageDefaultTimeoutMs: number
 ): Promise<void> {
@@ -34,11 +34,11 @@ export async function executeLoop(
     });
 
     // Get last completed iteration to resume from
-    const lastCompletedIteration = getLoopProgress(data.request_id, step.ID);
+    const lastCompletedIteration = getLoopProgress(data.request_id, step.id);
     if (lastCompletedIteration >= 0) {
         logger.info("Resuming loop execution", {
             request_id: data.request_id,
-            step_id: step.ID,
+            step_id: step.id,
             last_completed_iteration: lastCompletedIteration
         });
     }
@@ -78,7 +78,7 @@ export async function executeLoop(
 
                 logger.info("NEW_TAB in loop: Switched to new tab", {
                     request_id: data.request_id,
-                    step_name: subStep.Name,
+                    step_name: subStep.name,
                     iteration: iterationIndex + 1
                 });
             }
@@ -89,7 +89,7 @@ export async function executeLoop(
                     currentPage = previousPage;
                     logger.info("CLOSE_TAB in loop: Returned to previous tab", {
                         request_id: data.request_id,
-                        step_name: subStep.Name,
+                        step_name: subStep.name,
                         iteration: iterationIndex + 1
                     });
                 }
@@ -146,7 +146,7 @@ export async function executeLoop(
             });
 
             await executeSubFlow(i, values[i], page, [page]);
-            updateLoopProgress(data.request_id, step.ID, i);
+            updateLoopProgress(data.request_id, step.id, i);
         }
     } else if (loop_type === "DATE_RANGE") {
         // DATE_RANGE: Iterate through date range
@@ -206,7 +206,7 @@ export async function executeLoop(
             }
 
             await executeSubFlow(i, dateValue, page, [page]);
-            updateLoopProgress(data.request_id, step.ID, i);
+            updateLoopProgress(data.request_id, step.id, i);
         }
     } else if (loop_type === "SELECTOR") {
         // SELECTOR: Iterate through DOM elements
@@ -254,7 +254,7 @@ export async function executeLoop(
             // I will pass `selector` as currentValue.
 
             await executeSubFlow(i, selector, page, [page]);
-            updateLoopProgress(data.request_id, step.ID, i);
+            updateLoopProgress(data.request_id, step.id, i);
         }
     }
     else if (loop_type === "EXPRESSION") {
@@ -312,7 +312,7 @@ export async function executeLoop(
             });
 
             await executeSubFlow(i, "", page, [page]);
-            updateLoopProgress(data.request_id, step.ID, i);
+            updateLoopProgress(data.request_id, step.id, i);
         }
     }
 

@@ -10,6 +10,7 @@ import executeRoute from "./routes/execute-route";
 import cors from "cors";
 import logger from "./utils/logger";
 import { close } from "./utils/cluster-manager";
+import { startJobPolling } from "./services/job-polling";
 
 const app = express();
 
@@ -24,7 +25,10 @@ app.use(Error);
 
 // Start server (cluster initializes on first task)
 app.listen(PORT, () => {
-logger.info(` Server running on port ${PORT}`);
+    logger.info(` Server running on port ${PORT}`);
+
+    // Start job polling service
+    startJobPolling();
 });
 
 // Graceful shutdown

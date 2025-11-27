@@ -77,16 +77,12 @@ export async function uploadFileToSFTP(localFilePath: string, remoteFilePath: st
         logger.info(`Uploading ${localFilePath} to ${remoteFilePath}...`);
 
         // Ensure remote directory exists
-        const remoteDir = remoteFilePath.substring(0, remoteFilePath.lastIndexOf("/"));
-        try {
-            const exists = await sftp.exists(remoteDir);
-            if (!exists) {
-                await sftp.mkdir(remoteDir, true);
-                logger.info(`Remote directory created: ${remoteDir}`);
-            }
-        } catch (err: any) {
-            logger.warn(`Error ensuring remote directory: ${err?.message}`);
-        }
+        // const remoteDir = remoteFilePath.substring(0, remoteFilePath.lastIndexOf("/"));
+        // try {
+        //     await sftp.mkdir(remoteDir, true);
+        // } catch (err) {
+        //     logger.warn(`Remote directory ${remoteDir} may already exist:`, err);
+        // }
 
         // Upload the file
         await sftp.put(localFilePath, remoteFilePath);
@@ -144,27 +140,12 @@ export async function uploadFolderToSFTP(
             logger.info(`Creating date-wise folder: ${remoteDirectory}`);
         }
 
-        // Ensure remote directory exists (create recursively if not)
+        // Ensure remote directory exists (create if not)
         try {
-            // Check if directory exists first
-            const exists = await sftp.exists(remoteDirectory);
-            if (!exists) {
-                // Create all parent directories recursively
-                await sftp.mkdir(remoteDirectory, true);
-                logger.info(`Remote directory created: ${remoteDirectory}`);
-            } else {
-                logger.info(`Remote directory already exists: ${remoteDirectory}`);
-            }
-        } catch (err: any) {
-            logger.warn(`Error ensuring remote directory: ${err?.message}`);
-            // Try to create anyway
-            try {
-                await sftp.mkdir(remoteDirectory, true);
-                logger.info(`Remote directory created on retry: ${remoteDirectory}`);
-            } catch (retryErr: any) {
-                logger.error(`Failed to create remote directory: ${retryErr?.message}`);
-                throw retryErr;
-            }
+            await sftp.mkdir(remoteDirectory, true);
+            logger.info(`Remote directory ensured: ${remoteDirectory}`);
+        } catch (err) {
+            logger.info(`Remote directory already exists: ${remoteDirectory}`);
         }
 
         // Get all files in local folder

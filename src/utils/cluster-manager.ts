@@ -49,7 +49,7 @@ export async function initialize<T>(): Promise<void> {
             maxConcurrency: parseInt(process.env.CLUSTER_MAX_CONCURRENCY || "1"),
             // maxConcurrency: 1,
             puppeteerOptions: {
-                headless: true,
+                headless: false,
                 executablePath: process.env.CHROME_PATH || "/usr/bin/google-chrome",
                 ignoreHTTPSErrors: true, // Bypass SSL certificate errors
                 protocolTimeout: PROTOCOL_TIMEOUT_MS, // Increase protocol timeout
@@ -99,7 +99,7 @@ export async function initialize<T>(): Promise<void> {
 
                 // Get ordered steps
                 const steps = getSteps(data.navigationSteps, data.flows);
-                logger.info("Ordered steps retrieved", { steps });
+                // logger.info("Ordered steps retrieved", { steps });
 
                 // Track current page (may change with NEW_TAB)
                 let currentPage = page;
@@ -134,7 +134,7 @@ export async function initialize<T>(): Promise<void> {
 
                             logger.info("NEW_TAB: Switched to new tab", {
                                 request_id: data.request_id,
-                                step_name: step.Name
+                                step_name: step.name
                             });
                         }
                         // Handle CLOSE_TAB action specially
@@ -151,7 +151,7 @@ export async function initialize<T>(): Promise<void> {
 
                                 logger.info("CLOSE_TAB: Closed tab and returned to previous", {
                                     request_id: data.request_id,
-                                    step_name: step.Name
+                                    step_name: step.name
                                 });
                             }
                         }
@@ -181,7 +181,7 @@ export async function initialize<T>(): Promise<void> {
                         logger.error("Step failed - executing error handler", {
                             request_id: data.request_id,
                             rpa_id: data.id,
-                            step_name: step.Name,
+                            step_name: step.name,
                             action: step.action,
                             selector_type: step.selector_type,
                             selector: step.selector,
@@ -197,7 +197,7 @@ export async function initialize<T>(): Promise<void> {
                                 logger.info("Executing error handler step", {
                                     request_id: data.request_id,
                                     rpa_id: data.id,
-                                    error_handler: errorHandleStep.Name,
+                                    error_handler: errorHandleStep.name,
                                     error_handler_selector: errorHandleStep.selector,
                                     selector_type: errorHandleStep.selector_type,
                                 });
@@ -205,7 +205,7 @@ export async function initialize<T>(): Promise<void> {
                                 // logger.info(`Waiting for selector ${selector} in error handler`, {
                                 //     request_id: data.request_id,
                                 //     rpa_id: data.id,
-                                //     error_handler: errorHandleStep.Name
+                                //     error_handler: errorHandleStep.name
                                 // });
                                 const clickItem = await currentPage.waitForSelector(selector);
 
@@ -213,7 +213,7 @@ export async function initialize<T>(): Promise<void> {
                                     logger.warn("Error handler selector not found on page", {
                                         request_id: data.request_id,
                                         rpa_id: data.id,
-                                        error_handler: errorHandleStep.Name,
+                                        error_handler: errorHandleStep.name,
                                         selector: selector,
                                     });
                                     return; // Exit gracefully
@@ -224,7 +224,7 @@ export async function initialize<T>(): Promise<void> {
                                 logger.info("Error handler executed successfully", {
                                     request_id: data.request_id,
                                     rpa_id: data.id,
-                                    error_handler: errorHandleStep.Name,
+                                    error_handler: errorHandleStep.name,
                                 });
 
                                 // Try to wait for network idle after click
@@ -259,10 +259,16 @@ export async function initialize<T>(): Promise<void> {
 
                 // Task completed successfully, clear progress
                 clearProgress(data.request_id);
+
+                // Update job status to COMPLETED if jobId exists
+                if (data.jobId) {
+                    const { updateJobStatus } = await import("../services/job-polling");
+                    await updateJobStatus(data.jobId, "COMPLETED");
+                }
             }
         );
 
-        cluster.on("taskerror", (err, data: ExecuteRpaProps, willRetry) => {
+        cluster.on("taskerror", async (err, data: ExecuteRpaProps, willRetry) => {
             if (willRetry) {
                 logger.warn(
                     "--------------------------------------Task failed, retrying",
@@ -270,7 +276,6 @@ export async function initialize<T>(): Promise<void> {
                         request_id: data.request_id,
                         rpa_id: data.id,
                         error: err?.message,
-                        // step_name: data.step.
                         retry: willRetry,
                     }
                 );
@@ -282,6 +287,12 @@ export async function initialize<T>(): Promise<void> {
                 });
                 // Task failed permanently, clear progress
                 clearProgress(data.request_id);
+
+                // Update job status to FAILED if jobId exists
+                if (data.jobId) {
+                    const { updateJobStatus } = await import("../services/job-polling");
+                    await updateJobStatus(data.jobId, "FAILED", err?.message);
+                }
             }
         });
 

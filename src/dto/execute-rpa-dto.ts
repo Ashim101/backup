@@ -29,6 +29,46 @@ const scrape_config_schema = z.object({
   date_wise_folder: z.boolean().optional(),
   rename_file_selector: z.string().optional().nullable()
 })
+
+// RPA params schema - API format (snake_case)
+const newRpaParamsSchema = z.object({
+  id: z.string(),
+  rpa_id: z.string(),
+  name: z.string().min(1, "Param name cannot be empty"),
+  slug: z.string().min(1, "Param slug cannot be empty"),
+  selector: z.string().min(1, "Param selector cannot be empty"),
+  formatting: z.string().nullable().optional(),
+});
+
+// API response schema - lowercase snake_case from sumo-config
+const newNavigationStepSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().nullable().optional(),
+  slug: z.string(),
+  step_order: z.number(),
+  params: z.record(z.string(), z.any()).optional(),
+  selector: z.string(),
+  action: z.enum(["CLICK", "INPUT", "NAVIGATE", "WAIT", "SCROLL", "SCRAPE", "HOVER", "CAPTCHA", "NAVIGATE", "SELECT", "ERROR_HANDLE", "NEW_TAB", "CLOSE_TAB", "LOOP", "KEYBOARD_ENTER", "SFTP_UPLOAD"]),
+  value: z.string().optional(),
+  captcha_selector: z.string().nullable().optional(),
+  prompt: z.string().nullable().optional(),
+  output_directory: z.string().nullable().optional(),
+  wait_for: z.string().nullable().optional(),
+  wait_time: z.number().nullable().optional(),
+  iframe_selector: z.string().nullable().optional(),
+  x_position: z.number(),
+  y_position: z.number(),
+  is_initial: z.boolean(),
+  is_final: z.boolean(),
+  script: z.string().nullable().optional(),
+  selector_type: z.enum(["CLASS", "ID", "XPATH"]),
+  scrape_type: z.enum(["TABLE", "INNER_TEXT", "DOWNLOAD", "SCREENSHOT"]).nullable().optional(),
+  loop_config: loopCofigSchema.nullable().optional(),
+  scrape_config: scrape_config_schema.optional().nullable(),
+  date_wise_folder: z.boolean().optional(),
+});
+
 const navigationStepSchema = z.object({
   ID: z.string(),
   Name: z.string(),
@@ -71,7 +111,15 @@ const outputConfigSchema = z.object({
   extension: z.string(),
 });
 
-// Flow schema
+// Flow schema - API response format
+const newFlowSchema = z.object({
+  id: z.string(),
+  from_step_id: z.string(),
+  to_step_id: z.string(),
+  rpa_id: z.string().optional(),
+});
+
+// Flow schema - internal format
 const flowSchema = z.object({
   ID: z.string(),
   from_Step_id: z.uuid(),
@@ -82,7 +130,25 @@ const flowSchema = z.object({
   to_Step: z.any().optional(),
 });
 
-// Main RPA schema
+// API RPA schema - from sumo-config
+const newRpaSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  description: z.string().optional(),
+  slug: z.string(),
+  start_url: z.string(),
+  headless: z.boolean(),
+  auth_type: z.string(),
+  flow_control: z.string(),
+  pagination: z.boolean(),
+  retrieval_type: z.string(),
+  cron: z.boolean(),
+  navigation: z.array(newNavigationStepSchema),
+  flows: z.array(newFlowSchema).optional(),
+  rpa_params: z.array(newRpaParamsSchema).optional(),
+});
+
+// Main RPA schema - internal format
 const rpaSchema = z.object({
   ID: z.string(),
   Name: z.string().min(1, "RPA name cannot be empty"),
@@ -101,7 +167,7 @@ const rpaSchema = z.object({
 
 });
 
-// RPA params schema
+// RPA params schema - old format (PascalCase) - deprecated
 const rpaParamsSchema = z.object({
   ID: z.string().optional(),
   CreatedAt: z.string().optional(),
@@ -122,16 +188,24 @@ const executeRpaSchema = z.object({
 
 // Type exports using z.infer
 export type ExecuteRpaDto = z.infer<typeof executeRpaSchema>;
-export type RpaParams = z.infer<typeof rpaParamsSchema>;
+export type RpaParams = z.infer<typeof newRpaParamsSchema>; // Use new API format
+export type RpaParamsOld = z.infer<typeof rpaParamsSchema>; // Old format - deprecated
 
 export type rpa = z.infer<typeof rpaSchema>;
+export type newRpa = z.infer<typeof newRpaSchema>;
+export type newNavigationStep = z.infer<typeof newNavigationStepSchema>;
+export type newFlow = z.infer<typeof newFlowSchema>;
 export type LOOP_CONFIG = z.infer<typeof loopCofigSchema>
 
 export {
   executeRpaSchema,
   rpaSchema,
+  newRpaSchema,
   rpaParamsSchema,
+  newRpaParamsSchema,
   navigationStepSchema,
+  newNavigationStepSchema,
   outputConfigSchema,
   flowSchema,
+  newFlowSchema,
 };

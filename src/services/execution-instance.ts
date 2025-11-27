@@ -1,11 +1,11 @@
-import { rpa, RpaParams } from "../dto/execute-rpa-dto";
+import { newRpa, RpaParams } from "../dto/execute-rpa-dto";
 import { initialize, queue, idle } from "../utils/cluster-manager";
 
 interface RpaTaskData {
     id: string;
     startUrl: string;
-    navigationSteps: rpa["navigation"];
-    flows: rpa["flows"];
+    navigationSteps: newRpa["navigation"];
+    flows: newRpa["flows"];
 }
 
 /**
@@ -14,20 +14,21 @@ interface RpaTaskData {
  */
 
 export type ExecuteRpaProps = {
-    startUrl: rpa["start_url"];
-    navigationSteps: rpa["navigation"];
-    flows: rpa["flows"];
+    startUrl: string;
+    navigationSteps: newRpa["navigation"];
+    flows: newRpa["flows"];
     id: string;
     request_id: string;
     name: string;
     rpa_params?: RpaParams[];
+    jobId?: string; // Optional job ID for sumo-config status updates
 };
-const executionInstance = async ({ flows, id, name, navigationSteps, request_id, startUrl, rpa_params }: ExecuteRpaProps): Promise<void> => {
+const executionInstance = async ({ flows, id, name, navigationSteps, request_id, startUrl, rpa_params, jobId }: ExecuteRpaProps): Promise<void> => {
     // Initialize cluster (only happens once due to lock in cluster-manager)
     await initialize<RpaTaskData>();
 
     // Queue the task
-    await queue({ id, startUrl, navigationSteps, flows, request_id, name, rpa_params });
+    await queue({ id, startUrl, navigationSteps, flows, request_id, name, rpa_params, jobId });
 
     // Wait for completion
     await idle();
@@ -36,20 +37,22 @@ const executionInstance = async ({ flows, id, name, navigationSteps, request_id,
 /**
  * Get steps in execution order by following flows
  */
-export function getSteps(steps: rpa["navigation"], flows: rpa["flows"]) {
-    const start = steps.find(s => s.IsInitial);
+export function getSteps(steps: newRpa["navigation"], flows: newRpa["flows"]): newRpa["navigation"] {
+    const start = steps.find((s) => s.is_initial);
     if (!start) throw new Error("No initial step");
 
-    const endStep = steps.find(s => s.IsFinal);
+    const endStep = steps.find((s) => s.is_final);
     if (!endStep) throw new Error("No final step");
 
-    const result = [start];
+    const result: newRpa["navigation"] = [start];
     let current = start;
 
-    while (!current.IsFinal && result.length < 100) {
-        const next = flows?.find(f => f.from_Step_id === current.ID);
+    while (!current.is_final && result.length < 100) {
+        const currentId = current.id;
+        const next = flows?.find((f) => f.from_step_id === currentId);
         if (!next) break;
-        const step = steps.find(s => s.ID === next.to_Step_id);
+        const nextToId = next.to_step_id;
+        const step = steps.find((s) => s.id === nextToId);
         if (!step) break;
         result.push(step);
         current = step;
@@ -62,21 +65,21 @@ export function getSteps(steps: rpa["navigation"], flows: rpa["flows"]) {
  * Get steps between from_id and to_id for loop execution
  */
 export function getSubFlowSteps(
-    steps: rpa["navigation"],
-    flows: rpa["flows"],
+    steps: newRpa["navigation"],
+    flows: newRpa["flows"],
     fromId: string,
     toId: string
-): rpa["navigation"] {
-    const startStep = steps.find(s => s.ID === fromId);
+): newRpa["navigation"] {
+    const startStep = steps.find((s) => s.id === fromId);
     if (!startStep) throw new Error(`Start step not found: ${fromId}`);
 
-    const result: rpa["navigation"] = [startStep];
+    const result: newRpa["navigation"] = [startStep];
     let current = startStep;
 
-    while (current.ID !== toId && result.length < 100) {
-        const next = flows?.find(f => f.from_Step_id === current.ID);
+    while (current.id !== toId && result.length < 100) {
+        const next = flows?.find((f) => f.from_step_id === current.id);
         if (!next) break;
-        const step = steps.find(s => s.ID === next.to_Step_id);
+        const step = steps.find((s) => s.id === next.to_step_id);
         if (!step) break;
         result.push(step);
         current = step;
