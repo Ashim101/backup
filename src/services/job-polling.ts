@@ -1,5 +1,5 @@
 import logger from "../utils/logger";
-import { queue, initialize } from "../utils/cluster-manager";
+import { queue as clusterQueue, initialize } from "../utils/cluster-manager";
 import axios from "axios";
 import type { newRpa } from "../dto/execute-rpa-dto";
 
@@ -41,7 +41,9 @@ export async function updateJobStatus(jobId: string, status: string, logs?: stri
  */
 async function pollJobs() {
     try {
-        const response = await axios.get<JobsResponse>(`${SUMO_CONFIG_URL}/rpa/jobs/details`);
+        const response = await axios.get<JobsResponse>(`${SUMO_CONFIG_URL}/rpa/jobs/details`, {
+            timeout: 10000 // 10 second timeout for API call
+        });
         const jobs = response.data.data || [];
 
         if (jobs.length === 0) {
@@ -61,14 +63,15 @@ async function pollJobs() {
             // Update status to RUNNING
             await updateJobStatus(job.id, "RUNNING");
 
-            // Enqueue the job
-            await queue({
+            // Enqueue the job (don't wait for completion)
+            await clusterQueue({
                 id: job.rpa.id,
                 startUrl: job.rpa.start_url,
                 navigationSteps: job.rpa.navigation,
                 flows: job.rpa.flows,
                 request_id: job.id, // Use job ID as request ID
-                name: job.rpa.name,
+                name: job.rpa.slug,
+
                 rpa_params: job.rpa.rpa_params, // Pass rpa_params from API
                 jobId: job.id // Pass job ID for status updates
             });
