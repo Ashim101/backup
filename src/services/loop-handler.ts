@@ -60,11 +60,11 @@ export async function executeLoop(
                 // For first step, use custom selector value with proper formatting
                 let actualSelector: string;
                 if (j === 0 && loop_type === "CUSTOM") {
-                    const modifiedStep = { ...subStep, selector: currentValue };
+                    const modifiedStep = { ...subStep, selector: currentValue, selector_type: "XPATH" as const };
                     actualSelector = getSelector(modifiedStep, "selector");
                 } else if (j === 0 && loop_type === "SELECTOR") {
                     // For SELECTOR loop, use indexed XPATH selector: (selector)[n+1]
-                    const indexedSelector = `(${currentValue})[${iterationIndex + 1}]`;
+                    const indexedSelector = `${currentValue}[${iterationIndex + 1}]`;
                     const modifiedStep = { ...subStep, selector: indexedSelector, selector_type: "XPATH" as const };
                     actualSelector = getSelector(modifiedStep, "selector");
                 } else {
@@ -117,7 +117,7 @@ export async function executeLoop(
                     });
                 } else if (j === 0 && loop_type === "SELECTOR") {
                     // For SELECTOR loop, use indexed XPATH selector: (selector)[n+1]
-                    const indexedSelector = `xpath=(${currentValue})[${iterationIndex + 1}]`;
+                    const indexedSelector = `${currentValue}[${iterationIndex + 2}]`;
                     const modifiedStep = { ...subStep, selector: indexedSelector, selector_type: "XPATH" as const };
                     await executeStep({
                         page: currentPage,
