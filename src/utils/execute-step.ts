@@ -279,6 +279,8 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 // input_value: inputValue // Avoid logging sensitive data
             });
 
+            await page.keyboard.press('Tab'); // Move focus away to trigger any onBlur events
+
             await page.waitForNetworkIdle({ idleTime: 1000 });
             break;
 
