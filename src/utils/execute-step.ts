@@ -267,8 +267,8 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
             const inputValue = String(value || "");
 
             // Clear the input field first, then type the new value
-            await page.click(sel, { clickCount: 3 }); // Select all text
-            await page.keyboard.press('Backspace'); // Delete selected text
+            // await page.click(sel, { clickCount: 3 }); // Select all text
+            // await page.keyboard.press('Backspace'); // Delete selected text
 
 
             if (inputValue) {
@@ -279,7 +279,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 // input_value: inputValue // Avoid logging sensitive data
             });
 
-            // await page.waitForNetworkIdle({ idleTime: 1000 });
+            await page.waitForNetworkIdle({ idleTime: 1000 });
             break;
 
         case "HOVER":
