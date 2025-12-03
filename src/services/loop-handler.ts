@@ -242,7 +242,6 @@ export async function executeLoop(
             selector: finalSelector
         });
 
-        const texts = [];
 
         for (const el of elements) {
             const text = await el.evaluate(node => (node as HTMLElement).innerText.trim());
@@ -250,14 +249,10 @@ export async function executeLoop(
 
                 text
             });
-            texts.push(text);
         }
 
 
-        logger.info("All texts from SELECTOR loop", {
-            selector: finalSelector,
-            texts
-        });
+
         for (let i = 0; i < elements.length - 1; i++) {
             if (i <= lastCompletedIteration) {
                 logger.info(`Skipping completed loop iteration ${i + 1}/${elements.length}`, {

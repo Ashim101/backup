@@ -281,7 +281,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
 
             await page.keyboard.press('Tab'); // Move focus away to trigger any onBlur events
 
-            await page.waitForNetworkIdle({ idleTime: 1000 });
+            await page.waitForNetworkIdle({ idleTime: 500 });
             break;
 
         case "HOVER":
