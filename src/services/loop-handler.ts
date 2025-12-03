@@ -242,9 +242,9 @@ export async function executeLoop(
             selector: finalSelector
         });
 
-        for (let i = 1; i < elements.length; i++) {
+        for (let i = 0; i < elements.length - 1; i++) {
             if (i <= lastCompletedIteration) {
-                logger.info(`Skipping completed loop iteration ${i}/${elements.length}`, {
+                logger.info(`Skipping completed loop iteration ${i + 1}/${elements.length}`, {
                     request_id: data.request_id,
                     selector: finalSelector,
                     elementIndex: i
@@ -252,7 +252,7 @@ export async function executeLoop(
                 continue;
             }
 
-            logger.info(`Loop iteration ${i}/${elements.length - 1}`, {
+            logger.info(`Loop iteration ${i + 1}/${elements.length - 1}`, {
                 request_id: data.request_id,
                 selector: finalSelector,
                 elementIndex: i
