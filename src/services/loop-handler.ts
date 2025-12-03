@@ -242,9 +242,9 @@ export async function executeLoop(
             selector: finalSelector
         });
 
-        for (let i = 0; i < elements.length; i++) {
+        for (let i = 1; i < elements.length; i++) {
             if (i <= lastCompletedIteration) {
-                logger.info(`Skipping completed loop iteration ${i + 1}/${elements.length}`, {
+                logger.info(`Skipping completed loop iteration ${i}/${elements.length}`, {
                     request_id: data.request_id,
                     selector: finalSelector,
                     elementIndex: i
@@ -252,27 +252,12 @@ export async function executeLoop(
                 continue;
             }
 
-            logger.info(`Loop iteration ${i + 1}/${elements.length}`, {
+            logger.info(`Loop iteration ${i}/${elements.length - 1}`, {
                 request_id: data.request_id,
                 selector: finalSelector,
                 elementIndex: i
             });
 
-            // Pass the original selector, logic inside executeSubFlow handles specific element targeting if needed
-            // But for SELECTOR loop, we might want to pass a specific selector for the current element?
-            // The original code used `${selector}:nth-of-type(${i + 1})` or just `selector`
-            // Let's stick to the original logic: pass the selector, and let executeSubFlow handle it
-            // Actually, executeSubFlow uses `currentValue` as selector for the first step if it's CUSTOM or SELECTOR
-            // So we pass the selector string here.
-
-            // Wait, the original code had:
-            // const modifiedStep = { ...subStep, selector: `${selector}` };
-            // So it seems it just re-uses the selector? That seems odd for a loop, but I'll preserve it.
-            // Ah, looking closely at original code:
-            // const modifiedStep = { ...subStep, selector: `${selector}` };
-            // It seems it was iterating but using the same selector? Or maybe relying on state?
-            // The comment said: "For first step, use indexed selector" but the code was using just `selector`.
-            // I will pass `selector` as currentValue.
 
             await executeSubFlow(i, finalSelector, page, [page]);
             updateLoopProgress(data.request_id, step.id, i);
