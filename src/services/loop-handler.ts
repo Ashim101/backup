@@ -62,6 +62,11 @@ export async function executeLoop(
                 if (j === 0 && loop_type === "CUSTOM") {
                     const modifiedStep = { ...subStep, selector: currentValue };
                     actualSelector = getSelector(modifiedStep, "selector");
+                } else if (j === 0 && loop_type === "SELECTOR") {
+                    // For SELECTOR loop, use indexed XPATH selector: (selector)[n+1]
+                    const indexedSelector = `(${currentValue})[${iterationIndex + 1}]`;
+                    const modifiedStep = { ...subStep, selector: indexedSelector, selector_type: "XPATH" as const };
+                    actualSelector = getSelector(modifiedStep, "selector");
                 } else {
                     actualSelector = getSelector(subStep, "selector");
                 }
@@ -97,8 +102,23 @@ export async function executeLoop(
             // Regular step execution
             else {
                 // For the first step (from step), use the custom selector value if applicable
-                if (j === 0 && (loop_type === "CUSTOM" || loop_type === "SELECTOR")) {
+                if (j === 0 && loop_type === "CUSTOM") {
                     const modifiedStep = { ...subStep, selector: currentValue };
+                    await executeStep({
+                        page: currentPage,
+                        step: modifiedStep,
+                        data: {
+                            id: data.id,
+                            request_id: data.request_id,
+                            startUrl: data.startUrl,
+                            name: data.name
+                        },
+                        pageDefaultTimeoutMs,
+                    });
+                } else if (j === 0 && loop_type === "SELECTOR") {
+                    // For SELECTOR loop, use indexed XPATH selector: (selector)[n+1]
+                    const indexedSelector = `xpath=(${currentValue})[${iterationIndex + 1}]`;
+                    const modifiedStep = { ...subStep, selector: indexedSelector, selector_type: "XPATH" as const };
                     await executeStep({
                         page: currentPage,
                         step: modifiedStep,

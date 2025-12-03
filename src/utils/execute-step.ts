@@ -299,6 +299,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
             const selectContext = await findSelectorContext(page, sel, step, pageDefaultTimeoutMs);
             await selectContext.waitForSelector(sel);
             await selectContext.select(sel, step.value || "");
+            await page.waitForNetworkIdle({ idleTime: 500 });
             break;
         // case "LOOP":
         //     // LOOP is handled at cluster-manager level, not here
@@ -611,9 +612,6 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 captcha_text: captchaText,
             });
 
-            const delay = (ms: number) =>
-                new Promise((resolve) => setTimeout(resolve, ms));
-            await delay(10000);
             break;
 
         case "SFTP_UPLOAD":
