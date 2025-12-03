@@ -213,42 +213,42 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
             await clickContext.waitForSelector(sel);
 
             // Set up dialog handler for any alerts after click
-            let clickDialogAppeared = false;
-            const clickDialogHandler = async (dialog: any) => {
-                clickDialogAppeared = true;
-                logger.info("Dialog detected after click", {
-                    type: dialog.type(),
-                    message: dialog.message(),
-                    request_id: data.request_id,
-                    step_name: step.name
-                });
-                try {
-                    await dialog.accept();
-                    logger.info("Dialog accepted after click", {
-                        request_id: data.request_id
-                    });
-                } catch (err: any) {
-                    logger.warn("Dialog already handled", { error: err?.message });
-                }
-            };
+            // let clickDialogAppeared = false;
+            // const clickDialogHandler = async (dialog: any) => {
+            //     clickDialogAppeared = true;
+            //     logger.info("Dialog detected after click", {
+            //         type: dialog.type(),
+            //         message: dialog.message(),
+            //         request_id: data.request_id,
+            //         step_name: step.name
+            //     });
+            //     try {
+            //         await dialog.accept();
+            //         logger.info("Dialog accepted after click", {
+            //             request_id: data.request_id
+            //         });
+            //     } catch (err: any) {
+            //         logger.warn("Dialog already handled", { error: err?.message });
+            //     }
+            // };
 
             // Remove any existing dialog handlers first to prevent duplicates
-            page.removeAllListeners('dialog');
-            page.once('dialog', clickDialogHandler);
+            // page.removeAllListeners('dialog');
+            // page.once('dialog', clickDialogHandler);
 
+            // try {
+            await clickContext.click(sel);
+
+            // Wait for any navigation/page changes after click
             try {
-                await clickContext.click(sel);
-
-                // Wait for any navigation/page changes after click
-                try {
-                    await page.waitForNetworkIdle({ idleTime: 1000, timeout: 3000 });
-                } catch {
-                    // Ignore timeout - page might not have network activity
-                }
-            } finally {
-                // Clean up dialog listener
-                page.off('dialog', clickDialogHandler);
+                await page.waitForNetworkIdle({ idleTime: 1000, timeout: 3000 });
+            } catch {
+                // Ignore timeout - page might not have network activity
             }
+            // } finally {
+            //     // Clean up dialog listener
+            //     page.off('dialog', clickDialogHandler);
+            // }
             break;
 
         case "INPUT":
@@ -267,12 +267,17 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
             const inputValue = String(value || "");
 
             // Clear the input field first, then type the new value
-            // await page.click(sel, { clickCount: 3 }); // Select all text
-            // await page.keyboard.press('Backspace'); // Delete selected text
+            await page.click(sel, { clickCount: 3 }); // Select all text
+            await page.keyboard.press('Backspace'); // Delete selected text
+
 
             if (inputValue) {
                 await inputContext.type(sel, inputValue); // Add small delay between keystrokes
             }
+            logger.info("Input value entered", {
+                inputValue
+                // input_value: inputValue // Avoid logging sensitive data
+            });
 
             // await page.waitForNetworkIdle({ idleTime: 1000 });
             break;
