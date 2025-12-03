@@ -235,17 +235,18 @@ export async function executeLoop(
             throw new Error("SELECTOR loop missing loop_type_selector");
         }
 
-        const elements = await page.$$(selector);
+        const finalSelector = `xpath=${selector}`;
+        const elements = await page.$$(finalSelector);
         logger.info(`Found ${elements.length} elements for SELECTOR loop`, {
             request_id: data.request_id,
-            selector
+            selector: finalSelector
         });
 
         for (let i = 0; i < elements.length; i++) {
             if (i <= lastCompletedIteration) {
                 logger.info(`Skipping completed loop iteration ${i + 1}/${elements.length}`, {
                     request_id: data.request_id,
-                    selector,
+                    selector: finalSelector,
                     elementIndex: i
                 });
                 continue;
@@ -253,7 +254,7 @@ export async function executeLoop(
 
             logger.info(`Loop iteration ${i + 1}/${elements.length}`, {
                 request_id: data.request_id,
-                selector,
+                selector: finalSelector,
                 elementIndex: i
             });
 
@@ -273,7 +274,7 @@ export async function executeLoop(
             // The comment said: "For first step, use indexed selector" but the code was using just `selector`.
             // I will pass `selector` as currentValue.
 
-            await executeSubFlow(i, selector, page, [page]);
+            await executeSubFlow(i, finalSelector, page, [page]);
             updateLoopProgress(data.request_id, step.id, i);
         }
     }
