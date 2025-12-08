@@ -430,6 +430,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                     idleTime: 1000,
                     timeout: waitTime,
                 });
+                logger.info("Clicked download button and waited for time out...")
 
                 // If dialog appeared, skip the rest of file handling
                 if (dialogAppeared) {
