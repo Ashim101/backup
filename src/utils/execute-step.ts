@@ -425,115 +425,109 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 page.removeAllListeners('dialog');
                 page.once('dialog', downloadDialogHandler);
 
-                try {
-                    await downloadContext.click(sel);
-                    await page.waitForNetworkIdle({
-                        idleTime: 1000,
-                        timeout: waitTime,
+                await downloadContext.click(sel);
+                await page.waitForNetworkIdle({
+                    idleTime: 1000,
+                    timeout: waitTime,
+                });
+
+                // If dialog appeared, skip the rest of file handling
+                if (dialogAppeared) {
+                    logger.info("Skipping file handling - no records found", {
+                        request_id: data.request_id
                     });
-
-                    // Wait a bit to see if dialog appears
-                    // await wait(1500);
-
-                    // If dialog appeared, skip the rest of file handling
-                    if (dialogAppeared) {
-                        logger.info("Skipping file handling - no records found", {
-                            request_id: data.request_id
-                        });
-                        break;
-                    }
-                    else {
-
-                        let newFile: string | undefined;
-                        const timeout = Date.now() + waitTime; // Use same timeout as network wait
-                        const shortTimeout = Date.now() + 5000; // Initial 5-second check
-
-                        // First, do a quick 5-second check
-                        while (Date.now() < shortTimeout) {
-                            const currentFiles = fs.readdirSync(downloadDir);
-                            for (const f of currentFiles) {
-                                if (f.endsWith('.crdownload') || f.endsWith('.tmp')) {
-                                    continue;
-                                }
-                                if (!beforeFiles.has(f)) {
-                                    newFile = f;
-                                    break;
-                                }
-                            }
-
-                            if (newFile) {
-                                break; // Exit loop immediately when file is found
-                            }
-                            await wait(500);
-                        }
-
-                        // If no file found in 5 seconds, likely no data - skip gracefully
-                        if (!newFile) {
-                            logger.info("No file detected after 5 seconds - likely no records to download", {
-                                request_id: data.request_id
-                            });
-                            break; // Skip file handling and continue to next step
-                        }
-
-                        // Rename the file after detection loop completes
-                        const ext = path.extname(newFile);
-                        let newFileName: string;
-
-                        // Check if rename selector is provided in scrape_config
-                        if (step.scrape_config?.rename_file_selector) {
-                            try {
-                                const renameCode = step.scrape_config.rename_file_selector;
-                                logger.info("Executing filename extraction code", { code: renameCode });
-
-                                // Execute the code with page context available
-                                // The code should be a valid expression that returns a string
-
-                                const asyncFunction = new Function('page', `return (async () => {${renameCode}})();`);
-
-                                const extractedText = await asyncFunction(page);
-                                // Clean the extracted text for use as filename
-                                const cleanedName = String(extractedText).trim().replace(/[^\w\s-]/g, '').replace(/\s+/g, '_');
-                                newFileName = `${cleanedName}${ext}`;
-
-                                logger.info("Extracted filename", {
-                                    extractedText,
-                                    cleanedName
-                                });
-                            } catch (err: any) {
-                                logger.warn("Failed to execute rename script, using default naming", {
-                                    error: err?.message
-                                });
-                                // Fallback to timestamp-based naming
-                                const timestamp = new Date();
-                                const dateNow = timestamp.toISOString()
-                                    .replace(/:/g, "-")
-                                    .replace(/\..+/, "");
-                                const baseName = path.basename(newFile, ext).replace(/ /g, "_");
-                                newFileName = `${baseName}_${dateNow}${ext}`;
-                            }
-                        } else {
-                            // Default timestamp-based naming
-                            const timestamp = new Date();
-                            const dateNow = timestamp.toISOString()
-                                .replace(/:/g, "-")
-                                .replace(/\..+/, "");
-                            const baseName = path.basename(newFile, ext).replace(/ /g, "_");
-                            newFileName = `${baseName}_${dateNow}${ext}`;
-                        }
-
-                        const oldFilePath = path.join(downloadDir, newFile);
-                        const newFilePath = path.join(downloadDir, newFileName);
-
-                        // Rename the file once
-                        fs.renameSync(oldFilePath, newFilePath);
-                    }
-
-                    // No dialog, proceed with download
-
-                } finally {
                     // Clean up dialog listener
                     page.off('dialog', downloadDialogHandler);
+                    break;
                 }
+
+                let newFile: string | undefined;
+                const timeout = Date.now() + waitTime; // Use same timeout as network wait
+                const shortTimeout = Date.now() + 5000; // Initial 5-second check
+
+                // First, do a quick 5-second check
+                while (Date.now() < shortTimeout) {
+                    const currentFiles = fs.readdirSync(downloadDir);
+                    for (const f of currentFiles) {
+                        if (f.endsWith('.crdownload') || f.endsWith('.tmp')) {
+                            continue;
+                        }
+                        if (!beforeFiles.has(f)) {
+                            newFile = f;
+                            break;
+                        }
+                    }
+
+                    if (newFile) {
+                        break; // Exit loop immediately when file is found
+                    }
+                    await wait(500);
+                }
+
+                // If no file found in 5 seconds, likely no data - skip gracefully
+                if (!newFile) {
+                    logger.info("No file detected after 5 seconds - likely no records to download", {
+                        request_id: data.request_id
+                    });
+                    // Clean up dialog listener
+                    page.off('dialog', downloadDialogHandler);
+                    break; // Skip file handling and continue to next step
+                }
+
+                // Rename the file after detection loop completes
+                const ext = path.extname(newFile);
+                let newFileName: string;
+
+                // Check if rename selector is provided in scrape_config
+                if (step.scrape_config?.rename_file_selector) {
+                    try {
+                        const renameCode = step.scrape_config.rename_file_selector;
+                        logger.info("Executing filename extraction code", { code: renameCode });
+
+                        // Execute the code with page context available
+                        // The code should be a valid expression that returns a string
+
+                        const asyncFunction = new Function('page', `return (async () => {${renameCode}})();`);
+
+                        const extractedText = await asyncFunction(page);
+                        // Clean the extracted text for use as filename
+                        const cleanedName = String(extractedText).trim().replace(/[^\w\s-]/g, '').replace(/\s+/g, '_');
+                        newFileName = `${cleanedName}${ext}`;
+
+                        logger.info("Extracted filename", {
+                            extractedText,
+                            cleanedName
+                        });
+                    } catch (err: any) {
+                        logger.warn("Failed to execute rename script, using default naming", {
+                            error: err?.message
+                        });
+                        // Fallback to timestamp-based naming
+                        const timestamp = new Date();
+                        const dateNow = timestamp.toISOString()
+                            .replace(/:/g, "-")
+                            .replace(/\..+/, "");
+                        const baseName = path.basename(newFile, ext).replace(/ /g, "_");
+                        newFileName = `${baseName}_${dateNow}${ext}`;
+                    }
+                } else {
+                    // Default timestamp-based naming
+                    const timestamp = new Date();
+                    const dateNow = timestamp.toISOString()
+                        .replace(/:/g, "-")
+                        .replace(/\..+/, "");
+                    const baseName = path.basename(newFile, ext).replace(/ /g, "_");
+                    newFileName = `${baseName}_${dateNow}${ext}`;
+                }
+
+                const oldFilePath = path.join(downloadDir, newFile);
+                const newFilePath = path.join(downloadDir, newFileName);
+
+                // Rename the file once
+                fs.renameSync(oldFilePath, newFilePath);
+
+                // Clean up dialog listener
+                page.off('dialog', downloadDialogHandler);
 
 
                 // logger.info("File downloaded and renamed", {
