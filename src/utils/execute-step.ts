@@ -444,7 +444,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
 
                 let newFile: string | undefined;
                 const timeout = Date.now() + waitTime; // Use same timeout as network wait
-                const shortTimeout = Date.now() + 5000; // Initial 5-second check
+                const shortTimeout = Date.now() + 35000; // Initial 5-second check
 
                 // First, do a quick 5-second check
                 while (Date.now() < shortTimeout) {
