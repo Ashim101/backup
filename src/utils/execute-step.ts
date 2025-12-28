@@ -1,12 +1,12 @@
-import { Page, Frame, ElementHandle } from "puppeteer-core";
+import { Page, Frame } from "puppeteer-core";
 import path from "path";
 import fs from "fs";
 import XLSX from "xlsx";
 import logger from "./logger";
 import { solveCaptcha } from "./gemini";
 import { wait } from "./wait-function";
-import { uploadFileToSFTP, uploadFolderToSFTP } from "./ftp-client";
-import { LOOP_CONFIG, newRpa } from "../dto/execute-rpa-dto";
+import { uploadFolderToSFTP } from "./ftp-client";
+import { newRpa } from "../dto/execute-rpa-dto";
 
 type SelectorField = "selector" | "wait_for" | "captcha_selector";
 
@@ -241,7 +241,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
 
             // Wait for any navigation/page changes after click
             try {
-                await page.waitForNetworkIdle({ idleTime: 1000, timeout: 3000 });
+                await page.waitForNetworkIdle({ idleTime: 1000, timeout: 2000 });
             } catch {
                 // Ignore timeout - page might not have network activity
             }
@@ -424,6 +424,8 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                 // Remove any existing dialog handlers first to prevent duplicates
                 page.removeAllListeners('dialog');
                 page.once('dialog', downloadDialogHandler);
+
+                await page.waitForNetworkIdle({ idleTime: 1000, timeout: waitTime });
 
                 await downloadContext.click(sel);
                 await page.waitForNetworkIdle({
