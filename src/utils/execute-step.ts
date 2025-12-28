@@ -472,9 +472,11 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
                     logger.info("No file detected after 5 seconds - likely no records to download", {
                         request_id: data.request_id
                     });
-                    // Clean up dialog listener
                     page.off('dialog', downloadDialogHandler);
-                    break; // Skip file handling and continue to next step
+
+                    throw new Error("No records found to download");
+                    // Clean up dialog listener
+                    // break; // Skip file handling and continue to next step
                 }
 
                 // Rename the file after detection loop completes
