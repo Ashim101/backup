@@ -240,11 +240,11 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
             await clickContext.click(sel);
 
             // Wait for any navigation/page changes after click
-            try {
-                await page.waitForNetworkIdle({ idleTime: 1000, timeout: 2000 });
-            } catch {
-                // Ignore timeout - page might not have network activity
-            }
+            // try {
+            //     await page.waitForNetworkIdle({ idleTime: 1000, timeout: 2000 });
+            // } catch {
+            //     // Ignore timeout - page might not have network activity
+            // }
             // } finally {
             //     // Clean up dialog listener
             //     page.off('dialog', clickDialogHandler);
