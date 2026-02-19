@@ -342,18 +342,81 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
     //     break;
 
     case "SCRAPE":
+      // For SCREENSHOT without specific element, skip selector search
+      if (step.scrape_type === "SCREENSHOT" ) {
+        // Handle full page/viewport screenshot (no selector needed)
+        page.waitForNetworkIdle({ idleTime: 3000, timeout: pageDefaultTimeoutMs })
+        const screenshotDir =
+          process.env.SCREENSHOT_PATH || path.resolve("./app/screenshots");
+        
+        if (!fs.existsSync(screenshotDir)) {
+          fs.mkdirSync(screenshotDir, { recursive: true });
+        }
+
+        const screenshotPath = path.join(
+          screenshotDir,
+          `screenshot-${data.id}-${step.step_order}.pdf`,
+        ) as `${string}.pdf`;
+
+        // await page.screenshot({
+        //   path: screenshotPath,
+        //   fullPage: true, // Full page screenshot when no selector
+        // });
+        
+        // break;
+
+        //// ..............printpdf way ----------------------
+        // const client = await page.createCDPSession();
+        // await page.waitForNetworkIdle({ idleTime: 3000, timeout: pageDefaultTimeoutMs });
+
+        // // await page.waitForTimeout(3000); // let PDF fully load
+
+        // const { data:bufferr } = await client.send("Page.printToPDF", {
+        //   printBackground: true,
+        //   preferCSSPageSize: true,
+        // });
+        // fs.writeFileSync(
+        //   screenshotPath,
+        //   Buffer.from(bufferr, "base64"),
+        // );
+        // console.log("✅ PDF saved via print");
+// const base64 = await page.evaluate(async () => {
+//   const url = window.location.href; // blob URL
+//   const res = await fetch(url);
+//   const buffer = await res.arrayBuffer();
+//   const bytes = new Uint8Array(buffer);
+//   let binary = "";
+//   bytes.forEach((b) => (binary += String.fromCharCode(b)));
+//   return window.btoa(binary);
+// });
+const byteArray = await page.evaluate(async () => {
+  const res = await fetch(window.location.href);
+  const buffer = await res.arrayBuffer();
+
+  // Convert to plain array (CDP-safe)
+  return Array.from(new Uint8Array(buffer));
+});
+// fs.writeFileSync(screenshotPath, Buffer.from(base64, "base64"));
+//         logger.info(`Full page screenshot saved: ${screenshotPath}`);
+//         break;
+fs.writeFileSync(screenshotPath, Buffer.from(byteArray));
+break
+logger.info(`PDF saved: ${screenshotPath}`);
+
+      }
+
+      // For other scrape types or screenshot with selector, find the element
       const scrapeContext = await findSelectorContext(
         page,
         sel,
         step,
         pageDefaultTimeoutMs
       );
-      await scrapeContext.waitForSelector(sel);
 
       if (step.scrape_type === "INNER_TEXT") {
         const text = await scrapeContext.$eval(
           sel,
-          (el) => (el as HTMLElement).innerText
+          (el: any) => (el as HTMLElement).innerText
         );
         const randomName = `scraped-${new Date()
           .toISOString()
@@ -373,8 +436,8 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
       } else if (step.scrape_type === "TABLE") {
         const table = await scrapeContext.waitForSelector(sel);
         const rows =
-          (await table?.$$eval("tr", (trs) =>
-            trs.map((tr) => {
+          (await table?.$$eval("tr", (trs: any) =>
+            trs.map((tr: any) => {
               const cells = Array.from(
                 tr.querySelectorAll("th, td")
               ) as HTMLTableCellElement[];
@@ -420,6 +483,7 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
         await cdp.send("Page.setDownloadBehavior", {
           behavior: "allow",
           downloadPath: downloadDir,
+          // eventsEnabled: true,
         });
 
         const beforeFiles = new Set(fs.readdirSync(downloadDir));
@@ -588,45 +652,33 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
         //     newName: newFileName,
         //     downloadDir
         // });
-      } else if (step.scrape_type === "SCREENSHOT") {
-        const screenshotDir =
-          process.env.SCREENSHOT_PATH || path.resolve("./app/screenshots");
-
-        // Ensure directory exists
-        if (!fs.existsSync(screenshotDir)) {
-          fs.mkdirSync(screenshotDir, { recursive: true });
-        }
-
-        if (step.selector) {
-          const screenshotContext = await findSelectorContext(
-            page,
-            sel,
-            step,
-            pageDefaultTimeoutMs
-          );
-          const fileElement = await screenshotContext.waitForSelector(sel);
-          await fileElement?.screenshot({
-            path: path.join(
-              screenshotDir,
-              `screenshot-${data.id}-${step.step_order}.png`
-            ) as `${string}.png`,
-          });
-          break;
-        }
-
-        const screenshotPath = path.join(
-          screenshotDir,
-          `screenshot-${data.id}-${step.step_order}.png`
-        ) as `${string}.png`;
-
-        await page.screenshot({
-          path: screenshotPath,
-          fullPage: false,
-        });
-
-        logger.info(`Screenshot saved: ${screenshotPath}`);
       }
-      break;
+      // } else if (step.scrape_type === "SCREENSHOT") {
+      //   // Screenshot of specific element (selector was already found via scrapeContext above)
+      //   const screenshotDir =
+      //     process.env.SCREENSHOT_PATH || path.resolve("./app/screenshots");
+
+      //   if (!fs.existsSync(screenshotDir)) {
+      //     fs.mkdirSync(screenshotDir, { recursive: true });
+      //   }
+
+      //   const screenshotPath = path.join(
+      //     screenshotDir,
+      //     `screenshot-${data.id}-${step.step_order}.png`,
+      //   ) as `${string}.png`;
+
+      //   // Screenshot the specific element
+      //   const fileElement = await scrapeContext.waitForSelector(sel);
+      //   await fileElement?.screenshot({
+      //     path: screenshotPath,
+      //   });
+
+      //   logger.info(`Element screenshot saved: ${screenshotPath}`, {
+      //     selector: sel,
+      //   });
+      //   break;
+      // }
+
 
     case "NAVIGATE":
       const navigateUrl = `${data.startUrl}/${step.value}`;

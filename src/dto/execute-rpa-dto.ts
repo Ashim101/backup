@@ -67,6 +67,7 @@ const newNavigationStepSchema = z.object({
   loop_config: loopCofigSchema.nullable().optional(),
   scrape_config: scrape_config_schema.optional().nullable(),
   date_wise_folder: z.boolean().optional(),
+  opens_new_tab: z.boolean().optional(), // If true, switch to new tab after click
 });
 
 const navigationStepSchema = z.object({
@@ -98,6 +99,7 @@ const navigationStepSchema = z.object({
   Rpa: z.any().nullable().optional(),
   CreatedAt: z.string().optional(),
   UpdatedAt: z.string().optional(),
+  opens_new_tab: z.boolean().optional(), // If true, switch to new tab after click
   DeletedAt: z.any().nullable().optional(),
   scrape_config: scrape_config_schema.optional().nullable(),
 });

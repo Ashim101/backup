@@ -1,0 +1,262 @@
+
+<!--(cm.getString("txnSrchSortOrder").Equals("A"))&&-->
+
+
+
+<TABLE border="1" cellspacing="0" width="100%" align="center" bordercolor="#CCCCCC">
+<TR><TH colspan=7 align=left>Account statement</TH></TR>
+<TR></TR><TR></TR>
+<TR><TH colspan=7 align=left>Statement Criteria</TH></TR>
+<TR><TH colspan=7 align=left>Account Id   00901030001588 : NEPAL LIFE INSURANCE CO.LTD</TR>
+
+<TR><TH colspan=3 align=left>Transactions in the date range  28-12-2025 to 28-12-2025 </TH> </TR>
+
+</TABLE>
+<br>
+<TABLE border="1" cellspacing="0" width="100%" align="center" bordercolor="#CCCCCC">
+<TR>
+<TH>Txn No.</TH><TH>Txn Date</TH><TH>Description</TH><TH>ChequeNo. </TH><TH>Debit(NPR)</TH><TH>Credit(NPR)</TH><TH>Balance(NPR)</TH><TR>
+
+<TR>
+<TD>   1	</TD>
+<TD>28-12-2025</TD><TD>SI TRANS                                           </TD><TD>                </TD>
+<TD>77,76,002.00
+</TD>
+<td>
+</td>
+<TD>
+
+1,01,000.00
+<!----></TD></TR>
+	
+<TR>
+<TD> 228	</TD>
+<TD>28-12-2025</TD><TD>NCHL ECC OWCLG 30166332                            </TD><TD>                </TD>
+<TD>15.00
+</TD>
+<td>
+</td>
+<TD>
+
+78,77,002.00
+<!----></TD></TR>
+	
+<TR>
+<TD> 160	</TD>
+<TD>28-12-2025</TD><TD>NCHL ECC OWCLG 24615109                            </TD><TD>                </TD>
+<TD>15.00
+</TD>
+<td>
+</td>
+<TD>
+
+78,77,017.00
+<!----></TD></TR>
+	
+<TR>
+<TD>  66	</TD>
+<TD>28-12-2025</TD><TD>NCHL ECC OWCLG 13591210                            </TD><TD>                </TD>
+<TD>15.00
+</TD>
+<td>
+</td>
+<TD>
+
+78,77,032.00
+<!----></TD></TR>
+	
+<TR>
+<TD> 139	</TD>
+<TD>28-12-2025</TD><TD>REJECT:71433849:OTHERS                             </TD><TD>                </TD>
+<TD>1,54,341.00
+</TD>
+<td>
+</td>
+<TD>
+
+78,77,047.00
+<!----></TD></TR>
+	
+<TR>
+<TD>1397	</TD>
+<TD>28-12-2025</TD><TD>OWCLG (009) RAMU BHANDARI CHQ#71433849 FROM NIC AS </TD><TD>                </TD>
+<TD></TD>
+<td>1,54,341.00
+
+</td>
+<TD>
+
+80,31,388.00
+<!----></TD></TR>
+	
+<TR>
+<TD>1371	</TD>
+<TD>28-12-2025</TD><TD>OWCLG (009) PRAKASH BHUSAL CHQ#13591210 FROM SHINE </TD><TD>                </TD>
+<TD></TD>
+<td>8,18,846.00
+
+</td>
+<TD>
+
+78,77,047.00
+<!----></TD></TR>
+	
+<TR>
+<TD>1355	</TD>
+<TD>28-12-2025</TD><TD>OWCLG (009) TARA K C G C CHQ#30166332 FROM KUMARI  </TD><TD>                </TD>
+<TD></TD>
+<td>4,82,960.00
+
+</td>
+<TD>
+
+70,58,201.00
+<!----></TD></TR>
+	
+<TR>
+<TD>1234	</TD>
+<TD>28-12-2025</TD><TD>OWCLG (009) HARIKALA KANDEL SAPKOTA CHQ#24615109 F </TD><TD>                </TD>
+<TD></TD>
+<td>4,51,053.00
+
+</td>
+<TD>
+
+65,75,241.00
+<!----></TD></TR>
+	
+<TR>
+<TD>1209	</TD>
+<TD>28-12-2025</TD><TD>OWCLG (009) SUDIP SHRESTHA CHQ#16920248 FROM GARIM </TD><TD>                </TD>
+<TD></TD>
+<td>73,520.00
+
+</td>
+<TD>
+
+61,24,188.00
+<!----></TD></TR>
+	
+<TR>
+<TD>1183	</TD>
+<TD>28-12-2025</TD><TD>OWCLG (009) MAYA UPADHYAY CHQ#65332807 FROM GLOBAL </TD><TD>                </TD>
+<TD></TD>
+<td>1,97,658.00
+
+</td>
+<TD>
+
+60,50,668.00
+<!----></TD></TR>
+	
+<TR>
+<TD>   1	</TD>
+<TD>28-12-2025</TD><TD>NEPAL LIFE INSURANCE CO.LTD                        </TD><TD>                </TD>
+<TD></TD>
+<td>17,75,148.00
+
+</td>
+<TD>
+
+58,53,010.00
+<!----></TD></TR>
+	
+<TR>
+<TD>   2	</TD>
+<TD>28-12-2025</TD><TD>CIPSBISHNU BHANDARI#Inter Bank Transfer#OMNIP-2147 </TD><TD>                </TD>
+<TD></TD>
+<td>73,125.00
+
+</td>
+<TD>
+
+40,77,862.00
+<!----></TD></TR>
+	
+<TR>
+<TD>   2	</TD>
+<TD>28-12-2025</TD><TD>CIPSBISHNU BHANDARI#Inter Bank Transfer#OMNIP-2147 </TD><TD>                </TD>
+<TD></TD>
+<td>1,00,000.00
+
+</td>
+<TD>
+
+40,04,737.00
+<!----></TD></TR>
+	
+<TR>
+<TD>   2	</TD>
+<TD>28-12-2025</TD><TD>CIPSHIM KALA BHUSAL#SIDBL_MOB_XP-2370361#MOB_SIDBL </TD><TD>                </TD>
+<TD></TD>
+<td>14,940.00
+
+</td>
+<TD>
+
+39,04,737.00
+<!----></TD></TR>
+	
+<TR>
+<TD>   2	</TD>
+<TD>28-12-2025</TD><TD>CIPSHIM KALA BHUSAL#SIDBL_MOB_XP-2370344#MOB_SIDBL </TD><TD>                </TD>
+<TD></TD>
+<td>1,00,000.00
+
+</td>
+<TD>
+
+38,89,797.00
+<!----></TD></TR>
+	
+<TR>
+<TD>   1	</TD>
+<TD>28-12-2025</TD><TD>KOSHISH SUBEDI                                     </TD><TD>                </TD>
+<TD></TD>
+<td>1,15,190.00
+
+</td>
+<TD>
+
+37,89,797.00
+<!----></TD></TR>
+	
+<TR>
+<TD>   1	</TD>
+<TD>28-12-2025</TD><TD>SANGITA KHATRI                                     </TD><TD>                </TD>
+<TD></TD>
+<td>2,15,825.00
+
+</td>
+<TD>
+
+36,74,607.00
+<!----></TD></TR>
+	
+<TR>
+<TD>   2	</TD>
+<TD>28-12-2025</TD><TD>CIPSARATI MALLA#KumariXP-2424507#Kumari-OMNI242450 </TD><TD>                </TD>
+<TD></TD>
+<td>673.00
+
+</td>
+<TD>
+
+34,58,782.00
+<!----></TD></TR>
+	
+<TR>
+<TD>   2	</TD>
+<TD>28-12-2025</TD><TD>SI TRANSFER                                        </TD><TD>                </TD>
+<TD></TD>
+<td>33,57,109.00
+
+</td>
+<TD>
+
+34,58,109.00
+<!----></TD></TR>
+	
+</TABLE>
+
+

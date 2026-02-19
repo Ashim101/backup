@@ -1,0 +1,106 @@
+
+<!--(cm.getString("txnSrchSortOrder").Equals("A"))&&-->
+
+
+
+<TABLE border="1" cellspacing="0" width="100%" align="center" bordercolor="#CCCCCC">
+<TR><TH colspan=7 align=left>Account statement</TH></TR>
+<TR></TR><TR></TR>
+<TR><TH colspan=7 align=left>Statement Criteria</TH></TR>
+<TR><TH colspan=7 align=left>Account Id   11901040251686 : NEPAL LIFE INSURANCE COMPANY</TR>
+
+<TR><TH colspan=3 align=left>Transactions in the date range  28-12-2025 to 28-12-2025 </TH> </TR>
+
+</TABLE>
+<br>
+<TABLE border="1" cellspacing="0" width="100%" align="center" bordercolor="#CCCCCC">
+<TR>
+<TH>Txn No.</TH><TH>Txn Date</TH><TH>Description</TH><TH>ChequeNo. </TH><TH>Debit(NPR)</TH><TH>Credit(NPR)</TH><TH>Balance(NPR)</TH><TR>
+
+<TR>
+<TD>   1	</TD>
+<TD>28-12-2025</TD><TD>FROM CURRENT TO CALL                               </TD><TD>                </TD>
+<TD>8,05,030.00
+</TD>
+<td>
+</td>
+<TD>
+
+2,500.00
+<!----></TD></TR>
+	
+<TR>
+<TD>   1	</TD>
+<TD>28-12-2025</TD><TD>BISHNU PRASAD PANDEY                               </TD><TD>                </TD>
+<TD></TD>
+<td>1,39,032.00
+
+</td>
+<TD>
+
+8,07,530.00
+<!----></TD></TR>
+	
+<TR>
+<TD>   1	</TD>
+<TD>28-12-2025</TD><TD>CHHABILAL BUDHATHOKI                               </TD><TD>                </TD>
+<TD></TD>
+<td>1,28,880.00
+
+</td>
+<TD>
+
+6,68,498.00
+<!----></TD></TR>
+	
+<TR>
+<TD>   1	</TD>
+<TD>28-12-2025</TD><TD>MANOJ KUMAR GUPTA                                  </TD><TD>                </TD>
+<TD></TD>
+<td>1,09,712.00
+
+</td>
+<TD>
+
+5,39,618.00
+<!----></TD></TR>
+	
+<TR>
+<TD>   1	</TD>
+<TD>28-12-2025</TD><TD>KRISHNA KUMARI BHATTARAI PANDEY                    </TD><TD>                </TD>
+<TD></TD>
+<td>1,00,815.00
+
+</td>
+<TD>
+
+4,29,906.00
+<!----></TD></TR>
+	
+<TR>
+<TD>   1	</TD>
+<TD>28-12-2025</TD><TD>MANJILA KARKI                                      </TD><TD>                </TD>
+<TD></TD>
+<td>2,65,436.00
+
+</td>
+<TD>
+
+3,29,091.00
+<!----></TD></TR>
+	
+<TR>
+<TD>   2	</TD>
+<TD>28-12-2025</TD><TD>CIPSSUJIT THAPA MAGAR#mero insurance#OMNIP-2146814 </TD><TD>                </TD>
+<TD></TD>
+<td>61,155.00
+
+</td>
+<TD>
+
+63,655.00
+<!----></TD></TR>
+	
+</TABLE>
+
+

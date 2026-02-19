@@ -1,0 +1,34 @@
+
+<!--(cm.getString("txnSrchSortOrder").Equals("A"))&&-->
+
+
+
+<TABLE border="1" cellspacing="0" width="100%" align="center" bordercolor="#CCCCCC">
+<TR><TH colspan=7 align=left>Account statement</TH></TR>
+<TR></TR><TR></TR>
+<TR><TH colspan=7 align=left>Statement Criteria</TH></TR>
+<TR><TH colspan=7 align=left>Account Id   02301030250009 : (NLIC) NEPAL LIFE INSURANCE CO. LTD.</TR>
+
+<TR><TH colspan=3 align=left>Transactions in the date range  28-12-2025 to 28-12-2025 </TH> </TR>
+
+</TABLE>
+<br>
+<TABLE border="1" cellspacing="0" width="100%" align="center" bordercolor="#CCCCCC">
+<TR>
+<TH>Txn No.</TH><TH>Txn Date</TH><TH>Description</TH><TH>ChequeNo. </TH><TH>Debit(NPR)</TH><TH>Credit(NPR)</TH><TH>Balance(NPR)</TH><TR>
+
+<TR>
+<TD>   1	</TD>
+<TD>28-12-2025</TD><TD>NLIC JUMLA                                         </TD><TD>                </TD>
+<TD></TD>
+<td>1,14,420.00
+
+</td>
+<TD>
+
+2,08,920.00
+<!----></TD></TR>
+	
+</TABLE>
+
+
