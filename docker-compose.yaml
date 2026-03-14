@@ -1,11 +1,15 @@
 version: "3.9"
 
 services:
-  rpa-engine:
+  node-app:
     image: ghcr.io/raralabs/rpa-engine:dev
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: RPA-Engine
     volumes:
-      - .env:/app/.env
-      - ./downloads:/app/downloads
+      - /root/rpa-engine/downloads:/app/downloads
+
     ports:
       - "5555:3000"
     restart: unless-stopped
