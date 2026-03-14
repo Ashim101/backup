@@ -19,7 +19,7 @@ steps:
         from_secret: GITHUB_TOKEN
     commands:
       - docker compose -f docker-compose.yaml build
-      - export DOCKER_API_VERSION=1.41
+      # - export DOCKER_API_VERSION=1.41
       - docker login ghcr.io -u $github_username -p $github_token
       - docker compose -f docker-compose.yaml push || true
 trigger:
