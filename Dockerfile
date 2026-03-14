@@ -299,7 +299,7 @@ USER appuser
 # Copy only the bundled file and production node_modules
 COPY --from=builder /app/dist/server.js ./server.js
 COPY --from=deps /app/node_modules ./node_modules
-COPY .env /app/.env
+# COPY .env /app/.env
 EXPOSE 3000
 
 CMD ["node", "server.js"]
