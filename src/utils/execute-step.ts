@@ -215,6 +215,9 @@ export async function executeStep(options: ExecuteStepOptions): Promise<void> {
       page.off("dialog", dialogHandler);
       break;
 
+    case "TAB":
+      await page.keyboard.press("Tab");
+      break;
     case "CLICK":
       await page.waitForNetworkIdle({ idleTime: 500 });
       const clickContext = await findSelectorContext(
