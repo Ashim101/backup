@@ -249,6 +249,12 @@ export async function initialize<T>(): Promise<void> {
               error: err?.message,
             });
 
+            try {
+              await currentPage.screenshot({ path: `error-${data.request_id}-${Date.now()}.png`, fullPage: true });
+            } catch (e: any) {
+              logger.warn("Could not save screenshot", { error: e?.message });
+            }
+
             // Execute ERROR_HANDLE step (e.g., logout)
             const errorHandleStep = data.navigationSteps.find(
               (s) => s.action === "ERROR_HANDLE"
